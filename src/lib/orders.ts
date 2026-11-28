@@ -99,14 +99,25 @@ export async function createPetitionCheckout(petitionId: string, caseNo: string)
  */
 export async function fulfillOrder(
   orderId: string,
-  ev: { paymentId?: string; email?: string; amountCents?: number; amountCandidates?: number[]; currency?: string },
+  ev: {
+    paymentId?: string;
+    email?: string;
+    amountCents?: number;
+    amountCandidates?: number[];
+    currency?: string;
+    sessionId?: string;
+    productVerified?: boolean;
+  },
 ) {
   const result = await tx(async (query) => {
     const [o] = await query<OrderRow>(`select * from orders where id=$1 for update`, [orderId]);
     if (!o) return { status: "missing" as const };
     if (["fulfilled", "refunded", "refund_required"].includes(o.status)) return { status: o.status, order: o };
+    // The order is paid if the payment belongs to the checkout session we created for it (which fixes
+    // product + price), or the provider confirms the product; otherwise the USD amount must match.
+    const trusted = (!!ev.sessionId && ev.sessionId === o.provider_session_id) || ev.productVerified === true;
     const amounts = ev.amountCandidates ?? (ev.amountCents != null ? [ev.amountCents] : null);
-    if (amounts && (!amounts.includes(o.amount_cents) || (ev.currency ?? o.currency).toLowerCase() !== o.currency)) {
+    if (!trusted && amounts && (!amounts.includes(o.amount_cents) || (ev.currency ?? o.currency).toLowerCase() !== o.currency)) {
       await query(`update orders set status='failed', note=$2, updated_at=now() where id=$1`, [o.id, `amount mismatch ${ev.amountCents} ${ev.currency}`]);
       return { status: "failed" as const, order: o };
     }

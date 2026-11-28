@@ -80,6 +80,26 @@ describe("dodo adapter", () => {
     expect(await fulfillOrder("ord_bad", { paymentId: "p", amountCents: 100, amountCandidates: [100], currency: "USD" })).toBe("failed");
   });
 
+  it("accepts a local-currency (PHP) payment for the right product, rejects an unrelated one", async () => {
+    mockFetch({
+      "GET /payments/pay_php": {
+        payment_id: "pay_php", status: "succeeded", total_amount: 19811, currency: "PHP",
+        metadata: { order_id: "ord_php", kind: "film" }, checkout_session_id: "cks_php",
+        product_cart: [{ product_id: "pdt_film", quantity: 1 }],
+      },
+    });
+    await q(`insert into cases (id, owner_token_hash) values ('dc2','h')`);
+    await q(`insert into orders (id, kind, case_id, render_id, amount_cents, provider, status, provider_session_id) values
+      ('ord_php','film','dc2','r',299,'dodo','pending','cks_php'),
+      ('ord_other','film','dc2','r9',299,'dodo','pending','cks_other')`);
+    const body = JSON.stringify({ type: "payment.succeeded", data: { payment_id: "pay_php" } });
+    const ev = await dodoProvider().verifyWebhook(body, sign(body, "msg_php"));
+    expect(ev).toMatchObject({ type: "paid", currency: "PHP", productVerified: true, sessionId: "cks_php" });
+    expect(await fulfillOrder("ord_php", ev!)).toBe("fulfilled");
+    // Same PHP amount but wrong session and no product confirmation → rejected.
+    expect(await fulfillOrder("ord_other", { paymentId: "x", amountCents: 19811, currency: "PHP", sessionId: "cks_php" })).toBe("failed");
+  });
+
   it("does not fulfil when the API says the payment didn't succeed", async () => {
     mockFetch({ "GET /payments/pay_2": { payment_id: "pay_2", status: "processing", total_amount: 299, currency: "USD", metadata: { order_id: "o2" } } });
     const body = JSON.stringify({ type: "payment.succeeded", data: { payment_id: "pay_2" } });

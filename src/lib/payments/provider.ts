@@ -38,6 +38,8 @@ export interface VerifiedEvent {
   /** Acceptable amounts (e.g. total incl. tax and pre-tax). Defaults to [amountCents]. */
   amountCandidates?: number[];
   currency?: string;
+  /** Provider confirmed the purchased product is the one for this order (amount may be in local currency). */
+  productVerified?: boolean;
 }
 
 export interface SessionStatus {
@@ -48,6 +50,8 @@ export interface SessionStatus {
   amountCents?: number;
   amountCandidates?: number[];
   currency?: string;
+  sessionId?: string;
+  productVerified?: boolean;
 }
 
 export interface PaymentProvider {

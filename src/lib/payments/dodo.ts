@@ -35,12 +35,20 @@ interface DodoPayment {
   metadata?: Record<string, unknown> | null;
   customer?: { email?: string | null } | null;
   checkout_session_id?: string | null;
+  product_cart?: Array<{ product_id: string; quantity?: number }> | null;
 }
 
 function amountsOf(p: DodoPayment) {
   const total = Number(p.total_amount);
   const tax = Number(p.tax ?? 0);
   return { amountCents: total, amountCandidates: tax > 0 ? [total, total - tax] : [total] };
+}
+
+/** Buyers may pay in local currency (e.g. PHP), so match on the product rather than the USD amount. */
+function productMatches(p: DodoPayment) {
+  const kind = p.metadata?.kind;
+  const want = kind === "film" ? config.dodo.productFilm : kind === "petition" ? config.dodo.productPetition : "";
+  return !!want && !!p.product_cart?.length && p.product_cart.every((i) => i.product_id === want && (i.quantity ?? 1) === 1);
 }
 
 /** Standard Webhooks verification (https://www.standardwebhooks.com/). */
@@ -115,6 +123,7 @@ export function dodoProvider(): PaymentProvider {
           sessionId: p.checkout_session_id ?? undefined,
           email: p.customer?.email ?? undefined,
           currency: p.currency,
+          productVerified: productMatches(p),
           ...amountsOf(p),
         });
         if (type === "payment.succeeded" && p.status === "succeeded") ev.type = "paid";
@@ -134,7 +143,16 @@ export function dodoProvider(): PaymentProvider {
       if (s.payment_id && s.payment_status === "succeeded") {
         const p = await payment(s.payment_id);
         if (p.status === "succeeded") {
-          return { paid: true, expired: false, paymentId: p.payment_id, email: p.customer?.email ?? undefined, currency: p.currency, ...amountsOf(p) };
+          return {
+            paid: true,
+            expired: false,
+            paymentId: p.payment_id,
+            email: p.customer?.email ?? undefined,
+            currency: p.currency,
+            sessionId,
+            productVerified: productMatches(p),
+            ...amountsOf(p),
+          };
         }
       }
       // Sessions live 24 h; after that with no successful payment the order is abandoned.
