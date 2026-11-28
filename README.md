@@ -65,7 +65,7 @@ Build the Docker image and run it as one container. It holds the web app and the
 1. Create a Postgres database and set `DATABASE_URL`.
 2. Create a private Cloudflare R2 or S3 bucket, then set `STORAGE_DRIVER=s3` and the `S3_*` variables.
 3. Payments use Dodo Payments. Set `DODO_API_KEY`, then run `DODO_API_KEY=… npm run dodo:setup https://<domain>`. It creates the two products and, where Dodo's API allows, the webhook. Copy the `DODO_PRODUCT_*` and `DODO_WEBHOOK_SECRET` values it prints into your environment. The webhook URL is `https://<domain>/api/webhooks/dodo`.
-4. Set `APP_URL`, `APP_SECRET` and `ADMIN_TOKEN`, plus the analytics tracker variables.
+4. Set `APP_URL`, `APP_SECRET` and `ADMIN_TOKEN`, plus the `TRACKER_*` variables from the contest dashboard snippet.
 5. Build and start the container:
 
 ```bash
