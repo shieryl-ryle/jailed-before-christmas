@@ -8,7 +8,7 @@ import { boing, gavel, jingle, meow, pop, prefersReducedMotion, stamp, thunk, wh
  */
 export type JiggleKind = "gavel" | "cat" | "paw" | "gift" | "cheese" | "fridge" | "seal" | "photo";
 
-function spring(amplitude: number, freqHz: number, damping: number, ms: number, frames = 40) {
+function spring(amplitude: number, freqHz: number, damping: number, ms: number, frames = 60) {
   const w = 2 * Math.PI * freqHz;
   const wd = w * Math.sqrt(1 - Math.min(0.99, damping) ** 2);
   return Array.from({ length: frames + 1 }, (_, i) => {
@@ -58,13 +58,14 @@ const RECIPES: Record<JiggleKind, { origin: string; ms: number; frame: (v: numbe
     sound: () => thunk(),
   },
   seal: {
-    // Full spin that overshoots and settles on 360° (spring amplitude 360 → 0), lifting as it spins.
+    // Two full spins that overshoot and settle on 720° (spring amplitude 720 → 0), lifting as it spins.
     origin: "50% 50%",
-    ms: 1300,
-    frame: (v, i, n) => `rotate(${360 - v}deg) scale(${1 + 0.14 * Math.sin(Math.PI * Math.min(1, (i / n) * 1.6))})`,
+    ms: 2200,
+    frame: (v, i, n) => `rotate(${720 - v}deg) scale(${1 + 0.14 * Math.sin(Math.PI * Math.min(1, (i / n) * 1.6))})`,
     sound: () => {
       whoosh();
-      stamp(0.22); // first pass through 360°
+      whoosh(0.2);
+      stamp(0.45); // first pass through 720°
     },
   },
   photo: {
@@ -83,7 +84,7 @@ const PARAMS: Record<JiggleKind, [number, number, number]> = {
   gift: [26, 3, 0.22],
   cheese: [16, 4.2, 0.2],
   fridge: [7, 9, 0.12],
-  seal: [360, 1.4, 0.6],
+  seal: [720, 0.8, 0.72],
   photo: [18, 3.6, 0.2],
 };
 
