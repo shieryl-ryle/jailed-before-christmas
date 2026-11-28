@@ -1,86 +1,89 @@
-# Jailed before Christmas — North Pole Pet Court
+# Jailed before Christmas
 
-Santa puts dogs on trial for the oddly specific crimes only their humans could report.
+**Santa puts dogs on trial for the oddly specific crimes only their humans could report.**
 
-A mobile-first Next.js app: owner statement → 5 questions → Santa's ruling (free) → personalised 10-second 9:16 trial film (free preview, **US$1.99** to download + option to publish) → public country court with free voting → optional **US$0.99** signed defense petitions with PDF (adds 0 votes).
+Tell the North Pole Pet Court your dog's name, one word that sums them up, a portrait and a quirky clip, then answer five questions. Santa rules on the spot with a charge, a finding, your dog's own defense, and a harmless Christmas sentence. He also cuts a 10-second trial film from your photos.
 
-## Run locally
+**Try it:** _live link coming soon_
 
-Requirements: Node ≥ 22, `ffmpeg` + `ffprobe` on PATH.
+<p>
+  <img src="docs/screenshots/landing.jpg" width="180" alt="Landing page: Jailed before Christmas, with Pickle as Exhibit A">
+  <img src="docs/screenshots/verdict.jpg" width="180" alt="Santa's ruling: Guilty of unlicensed cheese taxation">
+  <img src="docs/screenshots/trial-film.jpg" width="180" alt="The 10-second trial film">
+  <img src="docs/screenshots/public-case.jpg" width="180" alt="A public case: Free Pickle?">
+</p>
+
+## How it works
+
+1. **Name the suspect.** Add your dog's name, one word or phrase, one portrait and one short clip. No account needed, and your case stays private.
+2. **Five questions.** The motive, the method, the accomplice, the reaction and the bargain. Santa picks a charge from hundreds on his naughty list.
+3. **Santa's ruling (free).** For example: *Pickle, guilty of unlicensed cheese taxation.* "The fridge light came on. That means my shift started."
+4. **The trial film (free to watch).** A vertical 10-second film made from your own photo and clip. Keep the MP4 for **US$1.99**.
+5. **Invite a jury (optional).** Publish to your country's pet court. Anyone with the link can watch the trial and vote, free.
+6. **Defense petitions (optional).** If the owner allows them, a visitor can file one signed defense and keep a PDF for **US$0.99**. Petitions never change the vote.
+
+Every case is fictional comedy built from the owner's answers. Nothing is inferred from photos or video. Cases stay private unless the owner chooses to publish, and owners can unpublish at any time.
+
+<p>
+  <img src="docs/screenshots/jury.jpg" width="180" alt="The jury so far: 82% for clemency">
+  <img src="docs/screenshots/petition.jpg" width="180" alt="A signed defense petition">
+</p>
+
+---
+
+## For developers
+
+A mobile-first Next.js 16 app with Postgres, private S3-compatible storage, an FFmpeg render worker, server-side PDFs and Stripe Checkout. Design decisions are recorded in [`docs/adr/`](docs/adr/).
+
+### Run locally
+
+Requirements: Node ≥ 22, with `ffmpeg` and `ffprobe` on your PATH.
 
 ```bash
 npm install
 npm run dev                  # http://localhost:3000
 ```
 
-With no env vars, the app uses embedded Postgres (PGlite, `.data/pglite`), local private storage (`.data/storage`) and the **sandbox checkout simulator**. A yellow banner marks sandbox mode. On first boot it seeds the three example cases (Pickle NP-024, Bao NP-019, Dot NP-011) and renders their films.
+With no environment variables, the app uses an embedded Postgres (PGlite), local private storage under `.data/`, and a **sandbox checkout** (marked by a yellow banner, no real money). On first start it seeds three example cases and renders their films. To try the full flow with the demo dog, open **How it works → Walk through Pickle's demo case**. Delete `.data/` to reset.
 
-Delete `.data/` to reset.
-
-## Test
+### Test
 
 ```bash
 npm run typecheck && npm run lint
-npm test                      # 16 unit tests: catalog, generator, votes, orders, Stripe webhook adapter
-npm run media:fixtures        # builds phone-like test uploads (HEVC MOV + rotation, no-audio MP4, EXIF JPEG)
-npm run test:e2e              # 6 Playwright journeys against the dev server
-SCREENS=1 npx playwright test screens viewports   # design screenshots (390px, 360px overflow, 1280px)
+npm test                      # unit tests: catalog, generator, votes, orders, Stripe webhooks
+npm run media:fixtures        # phone-like test uploads (HEVC MOV with rotation, silent MP4, EXIF JPEG)
+npm run test:e2e              # Playwright: both purchase journeys, voting, petitions, demo
+SCREENS=1 npx playwright test screens viewports   # design screenshots at 390px, 360px and 1280px
 ```
 
-On Windows, run vitest from an uppercase-drive path (`C:\...`). A lowercase `c:` loads Vitest twice.
+On Windows, run vitest from an uppercase drive path (`C:\...`).
 
-## Deploy (single container)
+### Deploy
 
-1. **Postgres:** Neon, Supabase or Railway. Set `DATABASE_URL`.
-2. **Storage:** create a private Cloudflare R2 (or S3) bucket. Set `STORAGE_DRIVER=s3` and `S3_*`.
-3. **Stripe:** set `STRIPE_SECRET_KEY` (`sk_test_…` first). Add a webhook endpoint at `https://<domain>/api/webhooks/stripe` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `checkout.session.async_payment_failed` and `charge.refunded`. Put its `whsec_…` in `STRIPE_WEBHOOK_SECRET`.
-4. Set `APP_URL`, `APP_SECRET` (random, 32+ chars), `ADMIN_TOKEN`, and the tracker vars. See `.env.example`.
-5. Build and run:
-   ```bash
-   docker build -t jailed .
-   docker run -p 3000:3000 --env-file .env jailed
-   ```
-   Railway, Render and Fly can deploy the Dockerfile directly. One small instance (1 vCPU / 1–2 GB) renders a film in about 6–10 s.
+Build the Docker image and run it as one container. It holds the web app and the render worker together.
 
-To scale out: set `INLINE_WORKER=0` on the web service and run `npm run worker` as a second service (needs Postgres + S3).
+1. Create a Postgres database and set `DATABASE_URL`.
+2. Create a private Cloudflare R2 or S3 bucket, then set `STORAGE_DRIVER=s3` and the `S3_*` variables.
+3. Set `STRIPE_SECRET_KEY`. In Stripe, add a webhook endpoint at `https://<domain>/api/webhooks/stripe` for these events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `checkout.session.async_payment_failed` and `charge.refunded`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+4. Set `APP_URL`, `APP_SECRET` and `ADMIN_TOKEN`, plus the analytics tracker variables.
+5. Build and start the container:
 
-## Environment variables
+```bash
+docker build -t jailed .
+docker run -p 3000:3000 --env-file .env jailed
+```
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `APP_URL` | yes | Public origin used in links, share URLs and checkout return URLs |
-| `APP_SECRET` | yes (prod) | Signs recovery and download links and sandbox webhooks |
-| `DATABASE_URL` | yes (prod) | Postgres. Omit locally for PGlite |
-| `STORAGE_DRIVER`, `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | yes (prod) | Private object storage |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | yes (prod) | Payments. Without them the simulator runs, and production refuses to start |
-| `NEXT_PUBLIC_TRACKER_SRC`, `NEXT_PUBLIC_TRACKER_SITE_ID`, `NEXT_PUBLIC_TRACKER_ATTR` | before launch | Ship or Die traffic tracker script |
-| `ADMIN_TOKEN` | recommended | `/admin`: reports, takedowns, refund retries, sales totals |
-| `RESEND_API_KEY`, `EMAIL_FROM` | optional | "Find my film" email recovery |
-| `PUBLISHING_ENABLED`, `CHECKOUT_ENABLED` | optional | Launch kill-switches (default on) |
-| `INLINE_WORKER`, `SEED_EXAMPLES`, `FFMPEG_PATH`, `FFPROBE_PATH`, `STRIPE_WALLETS` | optional | Ops toggles |
+Every variable is listed and explained in [`.env.example`](.env.example). Production refuses to start with the sandbox checkout.
 
-## Screen map (approved PDF → route)
+### Project map
 
-| PDF | Screen | Route |
-|---|---|---|
-| 1 | Landing | `/` (+ `/how-it-works`) |
-| 2 | Owner's statement | `/c/[id]/statement` |
-| 3–7 | Personality intake | `/c/[id]/q/1` … `/q/5` |
-| 8 | Santa's ruling | `/c/[id]/verdict` |
-| 9 | Trial film | `/c/[id]/trial` |
-| 10 | Film checkout | `/c/[id]/checkout` → hosted checkout |
-| 11 | Delivery + invite a jury | `/c/[id]/delivered` |
-| 12 | Court is in session | `/c/[id]/published` (private manage: `/c/[id]/manage`) |
-| 13 | Public court | `/court` |
-| 14 | Direct-entry case | `/cases/NP-###` |
-| 15 | Jury results | `/cases/NP-###/jury` |
-| 16 | Defense selection | `/cases/NP-###/defend` |
-| 17 | Petition preview | `/cases/NP-###/petition/[pid]` |
-| 18 | Defense on record | `/petitions/[pid]/filed` |
+| Area | Where |
+|---|---|
+| Screens (owner flow) | `src/app/c/[id]/…` (statement, five questions, verdict, trial, checkout, delivery, manage) |
+| Screens (public) | `src/app/court`, `src/app/cases/[no]/…`, `src/app/petitions/[pid]/filed` |
+| Charge catalog (240 premises) | `src/lib/catalog/` |
+| Trial film renderer | `src/lib/render.ts`, `src/lib/worker.ts` |
+| Orders and payments | `src/lib/orders.ts`, `src/lib/payments/` |
+| Petition PDF | `src/lib/pdf.ts` |
 
-Pickle's demo: **How it works → "Walk through Pickle's demo case"**. Demo drafts can't be published (they show the NP-024 example), and they can't be bought in live mode.
-
-## Operations
-- `/admin` (needs `ADMIN_TOKEN`): open reports with take-down/restore, petition removal, refunds needing a retry, and gross sales.
-- Every public case has a "Report this case" link.
-- Owners unpublish from `/c/[id]/manage`. Their private link is shown after purchase.
+Fonts are licensed under the SIL Open Font License: Barlow Condensed, Instrument Serif, DM Sans, Space Mono and Fondamento.
