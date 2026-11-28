@@ -86,6 +86,21 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   return header + ev;
 }
 
+/**
+ * Synthesized sound cues as FFmpeg source filters (mono, 44.1 kHz). Expressions avoid commas so
+ * they can sit inside a filtergraph unescaped.
+ */
+export function soundEffects() {
+  // Spring wobble: pitch = 260 Hz × (1 + 0.35·e^(−5t)·sin(2π·11t)), phase integrated approximately.
+  const ph = (f: number) => `2*PI*${f}*(t-0.35*exp(-5*t)*cos(2*PI*11*t)/(2*PI*11))`;
+  const boing =
+    `aevalsrc='(0.5*sin(${ph(260)})+0.16*sin(${ph(520)}))*exp(-3.2*t)*(1-exp(-180*t))':s=44100:d=0.9`;
+  const gate = "(0.5+0.5*sin(2*PI*7*t-PI/2))^6";
+  const bells = "(0.13*sin(2*PI*2637*t)+0.1*sin(2*PI*3136*t)+0.08*sin(2*PI*3951*t)+0.2*(random(0)-0.5))";
+  const jingle = `aevalsrc='2.4*${bells}*${gate}*exp(-2.2*t)':s=44100:d=1.2,highpass=f=1800`;
+  return { boing, jingle };
+}
+
 export interface RenderInputs {
   portrait: string; // local file
   clip: string; // local normalized clip
@@ -155,16 +170,18 @@ export async function renderTrialFilm(inputs: RenderInputs): Promise<RenderOutpu
     `[s1][s2]xfade=transition=fade:duration=0.25:offset=2.0[x1]`,
     `[x1][s3]xfade=transition=fade:duration=0.25:offset=7.0,subtitles=captions.ass:fontsdir=fonts,scale=out_range=tv,format=yuv420p[v]`,
   ];
-  // audio: two soft gavel knocks + the clip's own audio in the middle
-  const gavel = `aevalsrc='0.55*sin(2*PI*150*t)*exp(-22*t)+0.25*sin(2*PI*310*t)*exp(-30*t)':s=44100:d=0.5`;
+  // audio: the clip's own sound in the middle, framed by two synthesized cues (no licensed assets):
+  //  0 s  cartoon "boing" on GUILTY: a wobbling spring tone (+ octave) with a soft attack
+  //  7 s  sleigh-bell jingle on Santa's sentence: bright bell partials + noise, shaken at ~7 Hz
+  const SFX = soundEffects();
   const audio: string[] = [];
   if (clipInfo.hasAudio) {
     audio.push(`[1:a]aresample=44100,aformat=channel_layouts=stereo,atrim=0:5,asetpts=PTS-STARTPTS,afade=t=in:d=0.15,afade=t=out:st=4.7:d=0.3,adelay=2000|2000[ca]`);
   } else {
     audio.push(`anullsrc=r=44100:cl=stereo,atrim=0:0.1[ca]`);
   }
-  audio.push(`${gavel},aformat=channel_layouts=stereo,adelay=120|120[g1]`);
-  audio.push(`${gavel},aformat=channel_layouts=stereo,adelay=7150|7150[g2]`);
+  audio.push(`${SFX.boing},aformat=channel_layouts=stereo,adelay=60|60[g1]`);
+  audio.push(`${SFX.jingle},aformat=channel_layouts=stereo,adelay=7100|7100[g2]`);
   audio.push(`[ca][g1][g2]amix=inputs=3:duration=longest:normalize=0,apad,atrim=0:${FILM.seconds}[a]`);
 
   const args = [
