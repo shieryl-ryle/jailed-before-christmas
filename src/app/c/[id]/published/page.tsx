@@ -8,7 +8,9 @@ import { DEMO_CASE_NO, getVerdict } from "@/lib/cases";
 import { courtName } from "@/lib/countries";
 import { displayCaseNo } from "@/lib/ids";
 import { config } from "@/lib/config";
-import { invitationLine } from "@/lib/copy";
+import { invitationLine, socialCaption } from "@/lib/copy";
+import { ShareKit } from "@/components/ShareKit";
+import { one } from "@/lib/db";
 
 export const metadata = { title: "Court is in session", robots: { index: false } };
 
@@ -24,6 +26,7 @@ export default async function PublishedPage({ params }: { params: Promise<{ id: 
   const publicUrl = `${config.appUrl}/cases/${caseNo}`;
   const photo = c.is_demo ? `/api/public/${DEMO_CASE_NO}/portrait` : `/api/public/${caseNo}/portrait`;
   const name = v.result.dogName;
+  const share = c.is_demo ? undefined : await one<{ share_status: string | null }>(`select share_status from cases where id=$1`, [id]);
 
   return (
     <>
@@ -53,6 +56,9 @@ export default async function PublishedPage({ params }: { params: Promise<{ id: 
         <p className="muted" style={{ marginTop: 18 }}>
           Invite the first juror. Anyone with your case link can watch {name}&apos;s trial and vote for free.
         </p>
+        {!c.is_demo && caseNo && (
+          <ShareKit caseId={id} dogName={name} caseNo={caseNo} publicUrl={publicUrl} caption={socialCaption(v.result, publicUrl)} initialStatus={share?.share_status ?? "queued"} />
+        )}
         <div className="dock">
           <ShareButton url={publicUrl} title={`Help free ${name}`} text={invitationLine(v.result)} label="Share case" />
           <CopyButton text={publicUrl} label="Copy case link" />

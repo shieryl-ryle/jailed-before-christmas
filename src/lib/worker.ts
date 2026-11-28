@@ -70,6 +70,63 @@ export async function processNextRender(): Promise<boolean> {
   return true;
 }
 
+/** Bump to rebuild every share kit (e.g. after a layout change). */
+export const SHARE_KIT_VERSION = "1";
+
+/** Build the social share kit for one published case whose film is ready. */
+export async function processNextShareKit(): Promise<boolean> {
+  const [c] = await q<CaseRow & { share_attempts: number; render_id: string; final_key: string; portrait_key: string }>(
+    `update cases set share_status='running', share_attempts=share_attempts+1
+     where id = (
+       select c.id from cases c
+       join renders r on r.verdict_id=c.current_verdict_id and r.portrait_media_id=c.portrait_media_id
+                     and r.clip_media_id=c.clip_media_id and r.status='ready'
+       where c.share_status='queued' and c.public_no is not null
+       order by c.created_at limit 1 for update of c skip locked)
+     returning cases.*,
+       (select r.id from renders r where r.verdict_id=cases.current_verdict_id and r.portrait_media_id=cases.portrait_media_id and r.clip_media_id=cases.clip_media_id) as render_id,
+       (select r.final_key from renders r where r.verdict_id=cases.current_verdict_id and r.portrait_media_id=cases.portrait_media_id and r.clip_media_id=cases.clip_media_id) as final_key,
+       (select m.normalized_key from media m where m.id=cases.portrait_media_id) as portrait_key`,
+  );
+  if (!c) return false;
+  const work = path.join(config.workDir, `share-${c.id}-${Date.now()}`);
+  try {
+    const [v] = await q<VerdictRow>(`select * from verdicts where id=$1`, [c.current_verdict_id]);
+    await fsp.mkdir(work, { recursive: true });
+    const portrait = path.join(work, "in-portrait.jpg");
+    const film = path.join(work, "in-film.mp4");
+    await storage().fetchTo(c.portrait_key, portrait);
+    await storage().fetchTo(c.final_key, film);
+    const { buildShareKit, SHARE_FILES } = await import("./share");
+    const files = await buildShareKit({ portrait, film, verdict: v.result, caseNo: c.public_no!, workDir: path.join(work, "kit") });
+    const source = `${c.render_id}:${c.public_no}:${SHARE_KIT_VERSION}`;
+    const base = `share/${c.id}/${source.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+    for (const [k, file] of Object.entries(files)) {
+      await storage().put(`${base}/${SHARE_FILES[k as keyof typeof SHARE_FILES].file}`, file, SHARE_FILES[k as keyof typeof SHARE_FILES].type);
+    }
+    await q(`update cases set share_status='ready', share_key=$2, share_source=$3, share_error=null where id=$1`, [c.id, base, source]);
+  } catch (e) {
+    const msg = String(e instanceof Error ? e.message : e).slice(0, 2000);
+    console.error(`[share ${c.id}] attempt ${c.share_attempts} failed:`, msg);
+    await q(`update cases set share_status=$2, share_error=$3 where id=$1`, [c.id, c.share_attempts >= MAX_ATTEMPTS ? "failed" : "queued", msg]);
+  } finally {
+    await fsp.rm(work, { recursive: true, force: true }).catch(() => {});
+  }
+  return true;
+}
+
+/** Queue a share kit when a case is (re)published or its film/number changed. */
+export async function queueShareKit(caseId: string) {
+  await q(
+    `update cases c set share_status='queued', share_attempts=0, share_error=null
+     where c.id=$1 and c.public_no is not null and (c.share_status is null or c.share_status in ('failed','ready'))
+       and coalesce(c.share_source,'') <> coalesce((
+         select r.id || ':' || c.public_no || ':' || $2 from renders r
+         where r.verdict_id=c.current_verdict_id and r.portrait_media_id=c.portrait_media_id and r.clip_media_id=c.clip_media_id), '')`,
+    [caseId, SHARE_KIT_VERSION],
+  );
+}
+
 type G = typeof globalThis & { __jbcWorker?: boolean };
 
 /** Poll loop. Runs inside the web process (INLINE_WORKER=1) or via `npm run worker`. */
@@ -83,6 +140,9 @@ export function startWorker(intervalMs = 1500) {
     busy = true;
     try {
       while (await processNextRender()) {
+        /* drain films first: share kits depend on them */
+      }
+      while (await processNextShareKit()) {
         /* drain */
       }
     } catch (e) {
@@ -92,6 +152,9 @@ export function startWorker(intervalMs = 1500) {
     }
   };
   setInterval(tick, intervalMs).unref?.();
-  void tick();
+  // A kit interrupted by a restart is simply rebuilt.
+  void q(`update cases set share_status='queued' where share_status='running'`)
+    .catch(() => {})
+    .then(tick);
   console.log("[worker] render worker started");
 }

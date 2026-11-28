@@ -9,6 +9,10 @@ import { courtName } from "@/lib/countries";
 import { displayCaseNo } from "@/lib/ids";
 import { setPetitionsAllowed, unpublishCase } from "@/app/actions";
 import { formatUsd, PRODUCTS } from "@/lib/payments/provider";
+import { ShareKit } from "@/components/ShareKit";
+import { socialCaption } from "@/lib/copy";
+import { config } from "@/lib/config";
+import { one } from "@/lib/db";
 
 export const metadata = { title: "Manage my case", robots: { index: false } };
 
@@ -21,6 +25,7 @@ export default async function ManagePage({ params, searchParams }: { params: Pro
   const paid = await fulfilledFilmOrder(c.id);
   const t = c.published_at ? await tally(c.id) : undefined;
   const name = v?.result.dogName ?? (c.dog_name || "Your dog");
+  const share = await one<{ share_status: string | null }>(`select share_status from cases where id=$1`, [id]);
 
   return (
     <>
@@ -80,6 +85,9 @@ export default async function ManagePage({ params, searchParams }: { params: Pro
             )}
           </div>
         </section>
+        {c.published_at && c.public_no && v && (
+          <ShareKit caseId={id} dogName={name} caseNo={c.public_no} publicUrl={`${config.appUrl}/cases/${c.public_no}`} caption={socialCaption(v.result, `${config.appUrl}/cases/${c.public_no}`)} initialStatus={share?.share_status ?? "queued"} />
+        )}
         <div className="dock">
           <Link className="textlink center" href="/">Start a case for another dog <Icon name="plus" size={20} /></Link>
         </div>

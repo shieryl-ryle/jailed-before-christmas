@@ -120,6 +120,9 @@ export function ensureSeeded() {
       if (process.env.SEED_EXAMPLES === "0") return;
       await seedPickle();
       for (const ex of EXAMPLES) await seedExample(ex);
+      // Link-preview / share cards for the example cases (built once their films are ready).
+      const { queueShareKit } = await import("./worker");
+      for (const r of await q<{ id: string }>(`select id from cases where is_example`)) await queueShareKit(r.id);
     })().catch((e) => {
       console.error("[seed]", e);
       g.__jbcSeed = undefined;

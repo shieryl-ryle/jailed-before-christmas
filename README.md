@@ -19,7 +19,7 @@ Tell the North Pole Pet Court your dog's name, one word that sums them up, a por
 2. **Five questions.** The motive, the method, the accomplice, the reaction and the bargain. Santa picks a charge from hundreds on his naughty list.
 3. **Santa's ruling (free).** For example: *Pickle, guilty of unlicensed cheese taxation.* "The fridge light came on. That means my shift started."
 4. **The trial film (free to watch).** A vertical 10-second film made from your own photo and clip. Keep the MP4 for **US$2.99**.
-5. **Invite a jury (optional).** Publish to your country's pet court. Anyone with the link can watch the trial and vote, free.
+5. **Invite a jury (optional).** Publish to your country's pet court. Anyone with the link can watch the trial and vote, free. Owners get a ready-made share video and Story/post photos (with a QR code to vote) for TikTok, Instagram and Facebook.
 6. **Defense petitions (optional).** If the owner allows them, a visitor can file one signed defense and keep a PDF for **US$1.49**. Petitions never change the vote.
 
 Every case is fictional comedy built from the owner's answers. Nothing is inferred from photos or video. Cases stay private unless the owner chooses to publish, and owners can unpublish at any time.

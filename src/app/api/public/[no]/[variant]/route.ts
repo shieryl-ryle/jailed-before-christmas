@@ -15,6 +15,20 @@ export async function GET(req: Request, ctx: { params: Promise<{ no: string; var
     if (!m) return new Response("Not found", { status: 404 });
     return serveStored(req, variant === "thumb" ? m.thumb_key : m.normalized_key, "image/jpeg", { cache: "public" });
   }
+  if (variant === "og.jpg") {
+    // Link-preview card (GUILTY + charge + QR). Falls back to the portrait until it's built.
+    const s = await one<{ share_status: string | null; share_key: string | null }>(
+      `select share_status, share_key from cases where id=$1`,
+      [pc.id],
+    );
+    if (s?.share_status === "ready" && s.share_key) return serveStored(req, `${s.share_key}/og.jpg`, "image/jpeg", { cache: "public" });
+    const m = await one<{ normalized_key: string }>(
+      `select m.normalized_key from media m join cases c on c.portrait_media_id=m.id where c.id=$1 and m.status='ready'`,
+      [pc.id],
+    );
+    if (!m) return new Response("Not found", { status: 404 });
+    return serveStored(req, m.normalized_key, "image/jpeg", { cache: "public" });
+  }
   if (variant === "still") {
     // A clean frame from the owner's clip (no captions) for the case tile.
     const m = await one<{ thumb_key: string }>(

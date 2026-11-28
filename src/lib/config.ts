@@ -1,3 +1,4 @@
+import os from "node:os";
 import path from "node:path";
 
 /** Central, server-only configuration. Every secret is read from the environment. */
@@ -24,7 +25,8 @@ export const config = {
     accessKeyId: process.env.S3_ACCESS_KEY_ID || "",
     secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || "",
   },
-  workDir: process.env.RENDER_WORK_DIR || path.join(root, ".data", "work"),
+  // Scratch space outside the project (the dev server reloads on file changes inside it).
+  workDir: process.env.RENDER_WORK_DIR || path.join(os.tmpdir(), "jbc-work"),
   ffmpegPath: process.env.FFMPEG_PATH || "ffmpeg",
   ffprobePath: process.env.FFPROBE_PATH || "ffprobe",
   fontsDir: path.join(root, "assets", "fonts"),

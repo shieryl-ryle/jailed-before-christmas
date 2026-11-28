@@ -158,4 +158,11 @@ create table if not exists sim_sessions (
   customer_email text,
   created_at timestamptz not null default now()
 );
+
+-- Social share kit (story/post images, share video, link-preview image), built after publishing.
+alter table cases add column if not exists share_status text;
+alter table cases add column if not exists share_source text;
+alter table cases add column if not exists share_key text;
+alter table cases add column if not exists share_attempts int not null default 0;
+alter table cases add column if not exists share_error text;
 `;

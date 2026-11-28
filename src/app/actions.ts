@@ -11,6 +11,7 @@ import { validateClue, validateDogName } from "@/lib/moderation";
 import { QUESTION_KEYS, type Choice } from "@/lib/questions";
 import { fulfilledFilmOrder } from "@/lib/orders";
 import { isCountry } from "@/lib/countries";
+import { queueShareKit } from "@/lib/worker";
 
 export type FormState = { error?: string; fieldErrors?: Record<string, string> } | undefined;
 
@@ -128,6 +129,7 @@ export async function publishCase(id: string, _prev: FormState, form: FormData):
      where id=$1 and taken_down_at is null`,
     [id, country, petitions],
   );
+  await queueShareKit(id);
   redirect(`/c/${id}/published`);
 }
 

@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ no: strin
   if (!pc) return { title: "Case not found", robots: { index: false } };
   const title = `Free ${pc.dog_name}? · ${displayCaseNo(pc.public_no)}`;
   const description = invitationLine(pc.verdict);
-  const image = `${config.appUrl}/api/public/${pc.public_no}/portrait`;
+  const image = `${config.appUrl}/api/public/${pc.public_no}/og.jpg`;
   return { title, description, openGraph: { title, description, images: [image] }, twitter: { card: "summary_large_image", title, description, images: [image] } };
 }
 

@@ -111,6 +111,33 @@ test.describe.serial("owner + visitor journeys (sandbox payments)", () => {
     await expect(page.getByText("Published · Philippine Pet Court")).toBeVisible();
     publicUrl = await page.getByRole("link", { name: /View public case/ }).getAttribute("href") ?? "";
     expect(publicUrl).toMatch(/^\/cases\/NP-\d{3}$/);
+
+    // Social share kit: video + story + post, built after publishing.
+    await expect(page.getByRole("button", { name: /Share video/ })).toBeVisible({ timeout: 150_000 });
+    await expect(page.getByText("Caption to paste")).toBeVisible();
+    const caseId = caseUrl.split("/c/")[1];
+    const kit: Record<string, [number, number]> = {};
+    for (const v of ["story", "post", "video"]) {
+      const r = await page.request.get(`/api/own/${caseId}/share/${v}?download=1`);
+      expect(r.status(), v).toBe(200);
+      const file = `${OUT}/share-${v}.${v === "video" ? "mp4" : "jpg"}`;
+      fs.writeFileSync(file, await r.body());
+      const p = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-print_format", "json", "-show_streams", "-show_format", file]).toString());
+      const s = p.streams.find((x: { codec_type: string }) => x.codec_type === "video");
+      kit[v] = [s.width, s.height];
+      if (v === "video") {
+        expect(Number(p.format.duration)).toBeGreaterThan(12);
+        expect(p.streams.some((x: { codec_type: string }) => x.codec_type === "audio")).toBe(true);
+      }
+    }
+    expect(kit).toEqual({ story: [1080, 1920], post: [1080, 1350], video: [1080, 1920] });
+    await page.screenshot({ path: `${OUT}/alt-12-sharekit.png`, fullPage: true });
+    // The case link preview now uses the GUILTY card, and the kit is owner-only.
+    const og = await page.request.get(`${publicUrl}`.replace("/cases/", "/api/public/") + "/og.jpg");
+    expect(og.headers()["content-type"]).toBe("image/jpeg");
+    const stranger = await browser.newContext();
+    expect((await stranger.request.get(`${page.url().split("/c/")[0]}/api/own/${caseId}/share/video`)).status()).toBe(404);
+    await stranger.close();
   });
 
   test("visitor: direct link → vote once → US$1.49 petition → exactly one filing → PDF", async ({ browser }) => {
