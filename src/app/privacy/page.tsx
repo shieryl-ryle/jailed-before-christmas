@@ -1,4 +1,5 @@
 import { Headline, SiteFooter, SiteHeader } from "@/components/chrome";
+import { config } from "@/lib/config";
 
 // Rendered per request: depends on runtime env (payment mode, admin token).
 export const dynamic = "force-dynamic";
@@ -23,7 +24,8 @@ export default function Privacy() {
         <h2 className="label">Analytics</h2>
         <p>We use the Ship or Die hackathon&apos;s website traffic tracker to measure visits, as required by the contest. It records page views and referrers. Where consent is required, it respects your choices.</p>
         <h2 className="label">Deletion</h2>
-        <p>Unpublish from your manage page, or contact us to delete a case and its uploads entirely.</p>
+        <p>Unpublish from your manage page, or email{" "}
+          {config.supportEmail ? <a href={`mailto:${config.supportEmail}`}>{config.supportEmail}</a> : "us"} to delete a case and its uploads entirely.</p>
       </main>
       <SiteFooter />
     </>

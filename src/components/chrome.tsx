@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon, LogoBadge } from "./marks";
 import { isSandbox } from "@/lib/payments";
+import { config } from "@/lib/config";
 
 type Action = { label: string; href: string; icon: Parameters<typeof Icon>[0]["name"] };
 
@@ -49,6 +50,8 @@ export function SiteFooter() {
       <Link href="/recover">Find my film</Link>
       <Link href="/privacy">Privacy</Link>
       <Link href="/terms">Terms</Link>
+      <Link href="/refunds">Refunds</Link>
+      {config.supportEmail && <a href={`mailto:${config.supportEmail}`}>Contact: {config.supportEmail}</a>}
       <a href="https://www.ship-or-die.com/100k-hackathon" rel="noopener">Part of the $100K Hackathon</a>
     </footer>
   );

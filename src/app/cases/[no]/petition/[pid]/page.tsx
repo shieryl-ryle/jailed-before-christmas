@@ -8,6 +8,7 @@ import { getPetition, petitionTokenOk } from "@/lib/petitions";
 import { petitionToken } from "@/lib/session";
 import { formatUsd, PRODUCTS } from "@/lib/payments";
 import { buyPetition } from "@/app/pay-actions";
+import { config } from "@/lib/config";
 
 export const metadata = { title: "Petition preview", robots: { index: false } };
 
@@ -42,6 +43,10 @@ export default async function PetitionPreview({ params, searchParams }: { params
         <p className="muted" style={{ margin: "14px 0 0" }}>
           One payment posts your signed defense on {p.document.dogName}&apos;s case and gives you a copy. The jury tally counts free votes only.
         </p>
+        <p className="hint" style={{ marginTop: 8 }}>
+            <Link href="/refunds">Refund policy</Link>
+            {config.supportEmail && <> · Questions? <a href={`mailto:${config.supportEmail}`}>{config.supportEmail}</a></>}
+          </p>
         {!open && <p className="form-error">This case isn&apos;t accepting petitions right now, so payment is disabled.</p>}
         <div className="dock">
           <form action={buyPetition.bind(null, pid, no)}>

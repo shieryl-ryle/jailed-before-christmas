@@ -7,6 +7,7 @@ import { currentRender, getVerdict } from "@/lib/cases";
 import { fulfilledFilmOrder } from "@/lib/orders";
 import { formatUsd, isSandbox, paymentProvider, PRODUCTS } from "@/lib/payments";
 import { buyFilm } from "@/app/pay-actions";
+import { config } from "@/lib/config";
 
 export const metadata = { title: "Keep the evidence", robots: { index: false } };
 
@@ -77,6 +78,10 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
           </fieldset>
           <p className="muted" style={{ margin: "14px 0 0" }}>
             Your download unlocks after checkout. You choose whether the case goes public.
+          </p>
+          <p className="hint" style={{ marginTop: 8 }}>
+            <Link href="/refunds">Refund policy</Link>
+            {config.supportEmail && <> · Questions? <a href={`mailto:${config.supportEmail}`}>{config.supportEmail}</a></>}
           </p>
           {sp.err && <p className="form-error" role="alert">{sp.err}</p>}
           {demoBlocked && <p className="form-error">Pickle&apos;s demo film isn&apos;t for sale. Start a case for your own dog.</p>}

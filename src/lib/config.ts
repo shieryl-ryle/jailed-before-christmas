@@ -58,6 +58,8 @@ export const config = {
   /** HMAC secret used for signed links and the simulator webhook. */
   appSecret: process.env.APP_SECRET || "dev-only-secret-change-me",
   adminToken: process.env.ADMIN_TOKEN || "",
+  /** Public support address shown in the footer, refund policy, terms and checkout. */
+  supportEmail: process.env.SUPPORT_EMAIL || "",
   resendApiKey: process.env.RESEND_API_KEY || "",
   emailFrom: process.env.EMAIL_FROM || "",
   /** Launch kill-switches. */
