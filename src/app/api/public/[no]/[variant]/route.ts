@@ -1,0 +1,37 @@
+import { one } from "@/lib/db";
+import { getPublicCase, type RenderRow } from "@/lib/cases";
+import { serveStored } from "@/lib/http/serve";
+
+/** Public media for published cases only: portrait | thumb | poster | preview | captions.vtt */
+export async function GET(req: Request, ctx: { params: Promise<{ no: string; variant: string }> }) {
+  const { no, variant } = await ctx.params;
+  const pc = await getPublicCase(no);
+  if (!pc) return new Response("Not found", { status: 404 });
+  if (variant === "portrait" || variant === "thumb") {
+    const m = await one<{ normalized_key: string; thumb_key: string }>(
+      `select m.normalized_key, m.thumb_key from media m join cases c on c.portrait_media_id=m.id where c.id=$1 and m.status='ready'`,
+      [pc.id],
+    );
+    if (!m) return new Response("Not found", { status: 404 });
+    return serveStored(req, variant === "thumb" ? m.thumb_key : m.normalized_key, "image/jpeg", { cache: "public" });
+  }
+  if (variant === "still") {
+    // A clean frame from the owner's clip (no captions) for the case tile.
+    const m = await one<{ thumb_key: string }>(
+      `select m.thumb_key from media m join cases c on c.clip_media_id=m.id where c.id=$1 and m.status='ready'`,
+      [pc.id],
+    );
+    if (!m) return new Response("Not found", { status: 404 });
+    return serveStored(req, m.thumb_key, "image/jpeg", { cache: "public" });
+  }
+  if (variant === "captions.vtt") {
+    const c = pc.verdict.captions;
+    const vtt = `WEBVTT\n\n00:00.000 --> 00:02.100\nGUILTY. ${c.charge}\n\n00:02.100 --> 00:07.100\n“${c.defense}”\n\n00:07.100 --> 00:10.000\nThe Christmas sentence: ${c.sentence} — Santa Claus\n`;
+    return new Response(vtt, { headers: { "Content-Type": "text/vtt; charset=utf-8", "Cache-Control": "public, max-age=300" } });
+  }
+  const r = pc.render_id ? await one<RenderRow>(`select * from renders where id=$1 and status='ready'`, [pc.render_id]) : undefined;
+  if (!r) return new Response("Not found", { status: 404 });
+  if (variant === "poster") return serveStored(req, r.poster_key!, "image/jpeg", { cache: "public" });
+  if (variant === "preview") return serveStored(req, r.preview_key!, "video/mp4", { cache: "public" });
+  return new Response("Not found", { status: 404 });
+}
