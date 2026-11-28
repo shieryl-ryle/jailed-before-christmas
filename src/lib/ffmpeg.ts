@@ -40,8 +40,24 @@ export function run(bin: string, args: string[], opts: { cwd?: string; timeoutMs
   });
 }
 
+/**
+ * In containers FFmpeg sees every host core and spawns a thread (and frame buffers) per core,
+ * which gets small instances OOM-killed. Cap decoder, filter and encoder threads (FFMPEG_THREADS).
+ */
+const THREADS = String(Math.max(1, Number(process.env.FFMPEG_THREADS || 2)));
+
+export function withThreadLimits(args: string[]) {
+  const out: string[] = ["-filter_threads", "1", "-filter_complex_threads", "1"];
+  args.forEach((a, i) => {
+    if (a === "-i") out.push("-threads", THREADS); // decoder threads for this input
+    if (i === args.length - 1) out.push("-threads", THREADS); // encoder threads for the output
+    out.push(a);
+  });
+  return out;
+}
+
 export const ffmpeg = (args: string[], opts?: Parameters<typeof run>[2]) =>
-  run(config.ffmpegPath, ["-hide_banner", "-nostdin", "-y", ...args], opts);
+  run(config.ffmpegPath, ["-hide_banner", "-nostdin", "-y", ...withThreadLimits(args)], opts);
 
 export async function probe(file: string): Promise<ProbeResult> {
   const { stdout } = await run(config.ffprobePath, [
