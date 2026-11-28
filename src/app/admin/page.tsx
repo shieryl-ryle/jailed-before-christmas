@@ -34,6 +34,7 @@ async function act(form: FormData) {
   if (kind === "remove-petition") await q(`update petitions set status='removed' where id=$1`, [id]);
   if (kind === "resolve") await q(`update reports set resolved_at=now(), resolution=$2 where id=$1`, [id, String(form.get("resolution") ?? "dismissed")]);
   if (kind === "refund") await issueRefund(id);
+  if (kind === "retry-renders") await q(`update renders set status='queued', attempts=0, error=null, progress=0, locked_at=null where status='failed'`);
   redirect("/admin");
 }
 
@@ -60,6 +61,7 @@ export default async function Admin() {
     `select kind, count(*)::int as n, coalesce(sum(amount_cents),0)::int as cents from orders where status='fulfilled' group by kind`,
   );
   const refunded = await q<{ n: number; cents: number }>(`select count(*)::int as n, coalesce(sum(amount_cents),0)::int as cents from orders where status='refunded'`);
+  const failedRenders = (await q<{ n: number }>(`select count(*)::int as n from renders where status='failed'`))[0]?.n ?? 0;
   const btn = { padding: "6px 10px", marginRight: 6 } as const;
   return (
     <main className="screen wide" style={{ fontSize: 15 }}>
@@ -68,6 +70,16 @@ export default async function Admin() {
         <b>Sales (fulfilled):</b>{" "}
         {stats.map((s) => `${s.kind}: ${s.n} · US$${(s.cents / 100).toFixed(2)}`).join(" | ") || "none"} · <b>Refunded:</b> {refunded[0]?.n ?? 0} · US${((refunded[0]?.cents ?? 0) / 100).toFixed(2)}
         <p className="hint">Gross only — provider fees, refunds and ad spend must be reconciled from the provider dashboard for contest reporting.</p>
+      </section>
+      <section className="callout" style={{ marginTop: 12 }}>
+        <b>Failed trial-film renders:</b> {failedRenders}
+        {failedRenders > 0 && (
+          <form action={act} style={{ display: "inline", marginLeft: 8 }}>
+            <input type="hidden" name="kind" value="retry-renders" />
+            <input type="hidden" name="id" value="all" />
+            <button style={btn}>Retry failed renders</button>
+          </form>
+        )}
       </section>
       <h2 className="label" style={{ marginTop: 22 }}>Open reports ({reports.length})</h2>
       {reports.map((r) => (
