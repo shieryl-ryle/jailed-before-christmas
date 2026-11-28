@@ -1,6 +1,6 @@
 "use client";
 
-import { boing, gavel, jingle, meow, pop, prefersReducedMotion, stamp, thunk, whoopPop } from "./sfx";
+import { boing, gavel, jingle, meow, pop, prefersReducedMotion, stamp, thunk, whoopPop, whoosh } from "./sfx";
 
 /**
  * Spring-driven "jiggles" for the court's illustrations. Each kind has its own motion and sound.
@@ -58,10 +58,14 @@ const RECIPES: Record<JiggleKind, { origin: string; ms: number; frame: (v: numbe
     sound: () => thunk(),
   },
   seal: {
+    // Full spin that overshoots and settles on 360° (spring amplitude 360 → 0), lifting as it spins.
     origin: "50% 50%",
-    ms: 900,
-    frame: (v) => `rotate(${v * 2.2}deg) scale(${1 + Math.abs(v) / 110})`,
-    sound: () => stamp(),
+    ms: 1300,
+    frame: (v, i, n) => `rotate(${360 - v}deg) scale(${1 + 0.14 * Math.sin(Math.PI * Math.min(1, (i / n) * 1.6))})`,
+    sound: () => {
+      whoosh();
+      stamp(0.22); // first pass through 360°
+    },
   },
   photo: {
     origin: "50% 100%",
@@ -79,7 +83,7 @@ const PARAMS: Record<JiggleKind, [number, number, number]> = {
   gift: [26, 3, 0.22],
   cheese: [16, 4.2, 0.2],
   fridge: [7, 9, 0.12],
-  seal: [16, 3.4, 0.2],
+  seal: [360, 1.4, 0.6],
   photo: [18, 3.6, 0.2],
 };
 
@@ -93,6 +97,7 @@ export function jiggle(el: HTMLElement, kind: JiggleKind) {
   running.get(el)?.cancel();
   const [a, f, z] = PARAMS[kind];
   const values = spring(a, f, z, r.ms);
+  values[values.length - 1] = 0; // land exactly at rest, no snap
   const n = values.length - 1;
   const anim = el.animate(
     values.map((v, i) => ({ transform: r.frame(v, i, n), transformOrigin: r.origin })),

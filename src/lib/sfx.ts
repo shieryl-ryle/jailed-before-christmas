@@ -271,3 +271,23 @@ export function whoopPop(delay = 0) {
   o.stop(t + 0.25);
   pop(delay + 0.2);
 }
+
+/** Quick airy whoosh (for spins). */
+export function whoosh(delay = 0) {
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime + delay;
+  const n = noise(c, 0.4);
+  const f = c.createBiquadFilter();
+  f.type = "bandpass";
+  f.Q.value = 1.2;
+  f.frequency.setValueAtTime(600, t);
+  f.frequency.exponentialRampToValueAtTime(3200, t + 0.32);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.12, t + 0.12);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+  n.connect(f).connect(g).connect(c.destination);
+  n.start(t);
+  n.stop(t + 0.4);
+}
