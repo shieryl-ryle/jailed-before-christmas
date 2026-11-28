@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { prefersReducedMotion } from "@/lib/sfx";
+import { jiggle } from "@/lib/jiggle";
 
 /** Gives the Exhibit A photo a little physicality: pointer tilt on desktop, gentle sway on scroll. */
 export function ExhibitTilt({ children }: { children: React.ReactNode }) {
@@ -39,8 +40,16 @@ export function ExhibitTilt({ children }: { children: React.ReactNode }) {
       cancelAnimationFrame(raf);
     };
   }, []);
+  // Tap the seal (it stamps) or the photo (it boings).
+  const onClick = (e: React.MouseEvent) => {
+    const t = e.target as Element;
+    const seal = t.closest<SVGElement>(".seal");
+    if (seal) return jiggle(seal as unknown as HTMLElement, "seal");
+    const img = t.closest<HTMLElement>("figure")?.querySelector<HTMLElement>("img");
+    if (img) jiggle(img, "photo");
+  };
   return (
-    <div ref={ref} className="exhibit-tilt" style={{ gridArea: "exhibit" }}>
+    <div ref={ref} className="exhibit-tilt" style={{ gridArea: "exhibit" }} onClick={onClick} data-own-sfx>
       {children}
     </div>
   );

@@ -3,6 +3,7 @@ import { Icon, LogoBadge } from "./marks";
 import { isSandbox } from "@/lib/payments";
 import { config } from "@/lib/config";
 import { SoundToggle } from "./SoundToggle";
+import { ChristmasCountdown } from "./ChristmasCountdown";
 
 type Action = { label: string; href: string; icon: Parameters<typeof Icon>[0]["name"] };
 
@@ -14,6 +15,7 @@ export function SiteHeader({ action, court = false, dark = false }: { action?: A
           SANDBOX PAYMENTS · NO REAL MONEY IS CHARGED
         </div>
       )}
+      <ChristmasCountdown />
       <header className={`site-header${dark ? " dark" : ""}`}>
         <div className="site-header-inner">
           <Link href="/" className="brand" aria-label={court ? "North Pole Pet Court — home" : "Jailed before Christmas — home"}>

@@ -30,6 +30,7 @@ export function SoundToggle() {
       }}
     >
       <Icon name={on ? "volume" : "mute"} size={18} />
+      <span className="sound-label">{on ? "Sound on" : "Sound off"}</span>
     </button>
   );
 }

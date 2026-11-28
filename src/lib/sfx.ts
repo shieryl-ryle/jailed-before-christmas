@@ -200,3 +200,74 @@ export function pop(delay = 0) {
   o.start(t);
   o.stop(t + 0.15);
 }
+
+/** Cat: a short two-tone "mrrow" with vibrato. */
+export function meow(delay = 0) {
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime + delay;
+  const o = c.createOscillator();
+  const vib = c.createOscillator();
+  const vg = c.createGain();
+  const f = c.createBiquadFilter();
+  const g = c.createGain();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(520, t);
+  o.frequency.linearRampToValueAtTime(760, t + 0.12);
+  o.frequency.exponentialRampToValueAtTime(430, t + 0.42);
+  vib.frequency.value = 7;
+  vg.gain.value = 18;
+  vib.connect(vg).connect(o.frequency);
+  f.type = "bandpass";
+  f.frequency.value = 1300;
+  f.Q.value = 2.5;
+  env(c, g, t, 0.18, 0.04, 0.4);
+  o.connect(f).connect(g).connect(c.destination);
+  o.start(t);
+  vib.start(t);
+  o.stop(t + 0.5);
+  vib.stop(t + 0.5);
+}
+
+/** Fridge door: low rubbery thunk plus a rattle of jars. */
+export function thunk(delay = 0) {
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime + delay;
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(95, t);
+  o.frequency.exponentialRampToValueAtTime(48, t + 0.18);
+  env(c, g, t, 0.6, 0.003, 0.22);
+  o.connect(g).connect(c.destination);
+  o.start(t);
+  o.stop(t + 0.3);
+  [0.07, 0.11, 0.16].forEach((dt, i) => {
+    const b = c.createOscillator();
+    const bg = c.createGain();
+    b.type = "triangle";
+    b.frequency.value = 1900 + i * 430;
+    env(c, bg, t + dt, 0.05, 0.001, 0.06);
+    b.connect(bg).connect(c.destination);
+    b.start(t + dt);
+    b.stop(t + dt + 0.08);
+  });
+}
+
+/** Gift lid: a rising whoop then a pop. */
+export function whoopPop(delay = 0) {
+  const c = audio();
+  if (!c) return;
+  const t = c.currentTime + delay;
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(300, t);
+  o.frequency.exponentialRampToValueAtTime(1100, t + 0.18);
+  env(c, g, t, 0.16, 0.01, 0.2);
+  o.connect(g).connect(c.destination);
+  o.start(t);
+  o.stop(t + 0.25);
+  pop(delay + 0.2);
+}

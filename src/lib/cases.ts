@@ -290,3 +290,26 @@ export async function myVote(caseId: string, voterId: string | undefined) {
   const r = await one<{ choice: "clemency" | "uphold" }>(`select choice from votes where case_id=$1 and voter_id=$2`, [caseId, voterId]);
   return r?.choice;
 }
+
+/* ------------------------------ stats ------------------------------ */
+
+/** Real activity for social proof: dogs that received a verdict (demo + example cases excluded). */
+export async function courtStats() {
+  const [r] = await q<{ n: number; latest: string | null }>(
+    `select count(distinct v.case_id)::int as n, max(v.created_at) as latest
+     from verdicts v join cases c on c.id = v.case_id
+     where not c.is_demo and not c.is_example`,
+  );
+  return { sentenced: r?.n ?? 0, latest: r?.latest ? new Date(r.latest) : null };
+}
+
+export function timeAgo(d: Date, now = new Date()) {
+  const s = Math.max(0, Math.round((now.getTime() - d.getTime()) / 1000));
+  if (s < 90) return "just now";
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 36) return `${h} hr${h === 1 ? "" : "s"} ago`;
+  const days = Math.round(h / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+}

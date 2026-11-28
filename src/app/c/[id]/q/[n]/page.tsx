@@ -5,6 +5,7 @@ import { ownedCase } from "@/lib/session";
 import { QUESTIONS, questionText } from "@/lib/questions";
 import { saveAnswer } from "@/app/actions";
 import { QuizChoices } from "./QuizChoices";
+import { JiggleArt } from "@/components/JiggleArt";
 
 export const metadata = { title: "Case intake", robots: { index: false } };
 
@@ -35,8 +36,8 @@ export default async function QuestionPage({ params, searchParams }: { params: P
           ))}
         </div>
         <div className="illus" style={{ background: q.artBg }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={q.art} alt="" />
+          <JiggleArt src={q.art} />
+          {n === 1 && <span className="tap-chip" aria-hidden="true">TAP ME</span>}
         </div>
         <form key={`q-${n}`} action={saveAnswer.bind(null, id, n)} style={{ display: "flex", flexDirection: "column", flex: 1 }}>
           <p className="kicker" id="q-kicker">{q.kicker}</p>

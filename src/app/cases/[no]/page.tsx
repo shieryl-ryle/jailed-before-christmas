@@ -15,6 +15,7 @@ import { invitationLine } from "@/lib/copy";
 import { vote } from "@/app/public-actions";
 import { CaseFilm } from "./CaseFilm";
 import { VoteButtons } from "./VoteButtons";
+import { JiggleArt } from "@/components/JiggleArt";
 
 export async function generateMetadata({ params }: { params: Promise<{ no: string }> }): Promise<Metadata> {
   const { no } = await params;
@@ -54,8 +55,7 @@ export default async function PublicCasePage({ params }: { params: Promise<{ no:
             <CaseFilm no={pc.public_no} name={pc.dog_name} ready={pc.render_ready} />
           </div>
           <div className="txt">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="gavel" src="/art/gavel.png" alt="" />
+            <JiggleArt className="gavel" src="/art/gavel.png" />
             <p className="kicker" style={{ fontSize: 11.5 }}>Santa&apos;s sentence</p>
             <p className="sentence">{v.sentence}</p>
             <a href="#verdict" className="textlink" style={{ marginTop: "auto", fontSize: 16 }}>Full verdict <Icon name="arrow-up-right" size={18} /></a>

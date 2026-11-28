@@ -4,6 +4,7 @@ import { Headline, SiteFooter, SiteHeader } from "@/components/chrome";
 import { Icon } from "@/components/marks";
 import { startCase, startDemo } from "../actions";
 import { formatUsd, PRODUCTS } from "@/lib/payments/provider";
+import { JiggleArt } from "@/components/JiggleArt";
 
 // Rendered per request: depends on runtime env (payment mode, admin token).
 export const dynamic = "force-dynamic";
@@ -68,8 +69,7 @@ export default function HowItWorks() {
                 </h2>
                 <p>{s.body}</p>
               </div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="step-art" src={s.art} alt="" />
+              <JiggleArt className="step-art" src={s.art} />
             </li>
           ))}
         </ol>

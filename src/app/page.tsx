@@ -5,11 +5,13 @@ import { CourtSeal, Icon } from "@/components/marks";
 import { startCase } from "./actions";
 import { CourtTicker } from "@/components/CourtTicker";
 import { ExhibitTilt } from "@/components/ExhibitTilt";
+import { courtStats, timeAgo } from "@/lib/cases";
 
 // Rendered per request: depends on runtime env (payment mode, admin token).
 export const dynamic = "force-dynamic";
 
-export default function Landing() {
+export default async function Landing() {
+  const stats = await courtStats();
   return (
     <>
       <SiteHeader court action={{ label: "How it works", href: "/how-it-works", icon: "arrow-up-right" }} />
@@ -31,6 +33,9 @@ export default function Landing() {
           </figcaption>
           <CourtSeal size={92} className="seal" />
         </figure>
+        <p className="tap-hint" aria-hidden="true">
+          <Icon name="volume" size={15} /> Sound on. Tap the seal, or Pickle.
+        </p>
         </ExhibitTilt>
         <p className="hero-copy" style={{ gridArea: "copy" }}>
           Santa puts dogs on trial for the oddly specific crimes only their humans could report.
@@ -44,6 +49,16 @@ export default function Landing() {
           <Link href="/court" className="textlink center">
             Browse public cases <Icon name="arrow-up-right" size={20} />
           </Link>
+          <p className="proof">
+            <span className="live-dot" aria-hidden="true" />
+            {stats.sentenced >= 5 && stats.latest ? (
+              <>
+                <b>{stats.sentenced.toLocaleString("en-US")} dogs</b> sentenced so far · latest {timeAgo(stats.latest)}
+              </>
+            ) : (
+              <>Court is in session. Be one of the first dogs on trial this Christmas.</>
+            )}
+          </p>
         </div>
       </main>
       <SiteFooter />
