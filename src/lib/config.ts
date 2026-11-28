@@ -31,14 +31,27 @@ export const config = {
   fixturesDir: path.join(root, "assets", "fixtures"),
   /** Run the render worker inside the web process (simple single-box deploys). */
   inlineWorker: bool(process.env.INLINE_WORKER, true),
-  /** "stripe" for real hosted checkout; "simulator" for the local signed-webhook sandbox. */
-  paymentProvider: (process.env.PAYMENT_PROVIDER || (process.env.STRIPE_SECRET_KEY ? "stripe" : "simulator")) as
+  /**
+   * "dodo" (merchant of record, Philippines-eligible), "stripe", or "simulator" (local sandbox).
+   * Defaults to whichever provider has credentials, else the simulator.
+   */
+  paymentProvider: (process.env.PAYMENT_PROVIDER ||
+    (process.env.DODO_API_KEY ? "dodo" : process.env.STRIPE_SECRET_KEY ? "stripe" : "simulator")) as
+    | "dodo"
     | "stripe"
     | "simulator",
   allowSimulatorInProd: bool(process.env.ALLOW_SIMULATOR_IN_PRODUCTION),
   stripe: {
     secretKey: process.env.STRIPE_SECRET_KEY || "",
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || "",
+  },
+  dodo: {
+    apiKey: process.env.DODO_API_KEY || "",
+    /** "test" | "live". Defaults from the key prefix (dodo_live_ → live), else test. */
+    mode: (process.env.DODO_MODE || ((process.env.DODO_API_KEY || "").startsWith("dodo_live_") ? "live" : "test")) as "test" | "live",
+    webhookSecret: process.env.DODO_WEBHOOK_SECRET || "",
+    productFilm: process.env.DODO_PRODUCT_FILM || "",
+    productPetition: process.env.DODO_PRODUCT_PETITION || "",
   },
   /** HMAC secret used for signed links and the simulator webhook. */
   appSecret: process.env.APP_SECRET || "dev-only-secret-change-me",
@@ -58,7 +71,10 @@ export const config = {
 
 export function assertSafePaymentConfig() {
   if (config.isProd && config.paymentProvider === "simulator" && !config.allowSimulatorInProd) {
-    throw new Error("Simulator checkout is disabled in production. Set STRIPE_SECRET_KEY.");
+    throw new Error("Simulator checkout is disabled in production. Set DODO_API_KEY (or STRIPE_SECRET_KEY).");
+  }
+  if (config.paymentProvider === "dodo" && (!config.dodo.apiKey || !config.dodo.productFilm || !config.dodo.productPetition)) {
+    throw new Error("Dodo needs DODO_API_KEY, DODO_PRODUCT_FILM and DODO_PRODUCT_PETITION (run `npm run dodo:setup`).");
   }
   if (config.isProd && config.appSecret === "dev-only-secret-change-me") {
     throw new Error("APP_SECRET must be set in production.");

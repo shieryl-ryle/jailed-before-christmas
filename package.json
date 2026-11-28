@@ -12,7 +12,8 @@
     "test:e2e": "playwright test",
     "worker": "tsx scripts/worker.ts",
     "assets:render": "node scripts/make-render-assets.mjs",
-    "media:fixtures": "tsx scripts/make-test-media.ts"
+    "media:fixtures": "tsx scripts/make-test-media.ts",
+    "dodo:setup": "tsx scripts/dodo-setup.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1179.0",

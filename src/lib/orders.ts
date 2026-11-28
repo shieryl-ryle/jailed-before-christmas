@@ -97,12 +97,16 @@ export async function createPetitionCheckout(petitionId: string, caseNo: string)
  * Fulfil a verified payment. Idempotent: duplicate webhooks, early returns and retries all
  * converge on one fulfilment. Returns the final order status.
  */
-export async function fulfillOrder(orderId: string, ev: { paymentId?: string; email?: string; amountCents?: number; currency?: string }) {
+export async function fulfillOrder(
+  orderId: string,
+  ev: { paymentId?: string; email?: string; amountCents?: number; amountCandidates?: number[]; currency?: string },
+) {
   const result = await tx(async (query) => {
     const [o] = await query<OrderRow>(`select * from orders where id=$1 for update`, [orderId]);
     if (!o) return { status: "missing" as const };
     if (["fulfilled", "refunded", "refund_required"].includes(o.status)) return { status: o.status, order: o };
-    if (ev.amountCents != null && (ev.amountCents !== o.amount_cents || (ev.currency ?? o.currency).toLowerCase() !== o.currency)) {
+    const amounts = ev.amountCandidates ?? (ev.amountCents != null ? [ev.amountCents] : null);
+    if (amounts && (!amounts.includes(o.amount_cents) || (ev.currency ?? o.currency).toLowerCase() !== o.currency)) {
       await query(`update orders set status='failed', note=$2, updated_at=now() where id=$1`, [o.id, `amount mismatch ${ev.amountCents} ${ev.currency}`]);
       return { status: "failed" as const, order: o };
     }

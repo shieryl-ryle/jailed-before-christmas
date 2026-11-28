@@ -26,7 +26,7 @@ test.describe.serial("owner + visitor journeys (sandbox payments)", () => {
   let caseUrl = "";
   let owner: BrowserContext;
 
-  test("different dog: uploads → verdict → render → US$1.99 purchase → MP4 → publish", async ({ browser }) => {
+  test("different dog: uploads → verdict → render → US$2.99 purchase → MP4 → publish", async ({ browser }) => {
     owner = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true });
     const page = await owner.newPage();
     await page.goto("/");
@@ -73,17 +73,17 @@ test.describe.serial("owner + visitor journeys (sandbox payments)", () => {
     await expect(page.getByText("One-time total")).toBeVisible();
 
     // Cancelled checkout restores the preview.
-    await page.getByRole("button", { name: /Pay US\$1.99/ }).click();
+    await page.getByRole("button", { name: /Pay US\$2.99/ }).click();
     await page.waitForURL(/\/sandbox\/checkout\//);
     await page.getByTestId("sim-cancel").click();
     await expect(page.getByText(/Checkout cancelled/)).toBeVisible();
     await expect(page.locator("video")).toBeVisible();
 
     await page.getByRole("link", { name: /Get the video/ }).click();
-    await page.getByRole("button", { name: /Pay US\$1.99/ }).click();
+    await page.getByRole("button", { name: /Pay US\$2.99/ }).click();
     await sandboxPay(page, "late"); // buyer returns before the webhook
     await expect(page.getByRole("heading", { name: /The film is/ })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText("Payment received · US$1.99")).toBeVisible();
+    await expect(page.getByText("Payment received · US$2.99")).toBeVisible();
 
     // Refresh must not create a second charge or break delivery.
     await page.reload();
@@ -113,7 +113,7 @@ test.describe.serial("owner + visitor journeys (sandbox payments)", () => {
     expect(publicUrl).toMatch(/^\/cases\/NP-\d{3}$/);
   });
 
-  test("visitor: direct link → vote once → US$0.99 petition → exactly one filing → PDF", async ({ browser }) => {
+  test("visitor: direct link → vote once → US$1.49 petition → exactly one filing → PDF", async ({ browser }) => {
     const visitor = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true });
     const page = await visitor.newPage();
     await page.goto(publicUrl);
@@ -162,7 +162,7 @@ test.describe.serial("owner + visitor journeys (sandbox payments)", () => {
     await page.getByLabel("Your display name").fill("Jules P.");
     await page.getByRole("button", { name: /Preview my petition/ }).click();
     await expect(page.locator(".doc")).toContainText("I, Jules P., submit");
-    await page.getByRole("button", { name: /Pay US\$0.99/ }).click();
+    await page.getByRole("button", { name: /Pay US\$1.49/ }).click();
     await sandboxPay(page, "dupe"); // duplicate webhooks
     await expect(page.getByRole("heading", { name: /Defense/ })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("Your petition added 0 votes.")).toBeVisible();
@@ -190,7 +190,7 @@ test.describe.serial("owner + visitor journeys (sandbox payments)", () => {
     await page.getByRole("link", { name: /Write a defense/ }).click();
     await page.getByLabel("Your display name").fill("Sam");
     await page.getByRole("button", { name: /Preview my petition/ }).click();
-    await page.getByRole("button", { name: /Pay US\$0.99/ }).click();
+    await page.getByRole("button", { name: /Pay US\$1.49/ }).click();
     await page.waitForURL(/\/sandbox\/checkout\//);
 
     // Owner turns petitions off while the visitor is on the payment page.

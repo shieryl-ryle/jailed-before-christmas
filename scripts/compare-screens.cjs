@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 // Design QA: side-by-side PDF page (left) vs implementation screenshot (right).
 // Usage: node scripts/compare-screens.cjs <pdfPagesDir with hpNN.png> <outDir>
 const sharp = require("sharp");

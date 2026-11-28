@@ -8,6 +8,7 @@ import { fulfilledFilmOrder } from "@/lib/orders";
 import { courtName } from "@/lib/countries";
 import { displayCaseNo } from "@/lib/ids";
 import { setPetitionsAllowed, unpublishCase } from "@/app/actions";
+import { formatUsd, PRODUCTS } from "@/lib/payments/provider";
 
 export const metadata = { title: "Manage my case", robots: { index: false } };
 
@@ -35,7 +36,7 @@ export default async function ManagePage({ params, searchParams }: { params: Pro
         <section className="stack" style={{ marginTop: 22 }}>
           <div className="callout">
             <b>Trial film</b>
-            <p className="muted" style={{ margin: "4px 0 10px" }}>{paid ? "Purchased — download any time." : "Free to watch. Download for US$1.99."}</p>
+            <p className="muted" style={{ margin: "4px 0 10px" }}>{paid ? "Purchased — download any time." : `Free to watch. Download for ${formatUsd(PRODUCTS.film.amountCents)}.`}</p>
             {paid ? (
               <a className="btn compact" href={`/api/download/film/${paid.id}`}>Download MP4 <Icon name="download" size={22} /></a>
             ) : v ? (

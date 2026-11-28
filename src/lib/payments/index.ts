@@ -2,14 +2,21 @@ import { assertSafePaymentConfig, config } from "../config";
 import type { PaymentProvider } from "./provider";
 import { simulatorProvider } from "./simulator";
 import { stripeProvider } from "./stripe";
+import { dodoProvider } from "./dodo";
 
 let cached: PaymentProvider | undefined;
 export function paymentProvider(): PaymentProvider {
   assertSafePaymentConfig();
-  if (!cached) cached = config.paymentProvider === "stripe" ? stripeProvider() : simulatorProvider();
+  if (!cached)
+    cached =
+      config.paymentProvider === "dodo" ? dodoProvider() : config.paymentProvider === "stripe" ? stripeProvider() : simulatorProvider();
   return cached;
 }
 export function isSandbox() {
-  return config.paymentProvider === "simulator" || config.stripe.secretKey.startsWith("sk_test_");
+  return (
+    config.paymentProvider === "simulator" ||
+    (config.paymentProvider === "stripe" && config.stripe.secretKey.startsWith("sk_test_")) ||
+    (config.paymentProvider === "dodo" && config.dodo.mode === "test")
+  );
 }
 export * from "./provider";

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Headline, SiteFooter, SiteHeader } from "@/components/chrome";
 import { Icon } from "@/components/marks";
 import { startCase, startDemo } from "../actions";
+import { formatUsd, PRODUCTS } from "@/lib/payments/provider";
 
 // Rendered per request: depends on runtime env (payment mode, admin token).
 export const dynamic = "force-dynamic";
@@ -13,9 +14,9 @@ const STEPS = [
   ["Name the suspect", "Your dog's name, one word or phrase that sums them up, one portrait and one quirky clip. No account needed — your case stays private."],
   ["Five questions", "Motive, method, accomplice, reaction and the bargain. Santa picks the charge from hundreds on his naughty list."],
   ["Santa's ruling — free", "A specific charge, Santa's finding, your dog's defense in their own words, and a harmless Christmas sentence."],
-  ["The 10-second trial — free to watch", "A personalised vertical film made from your own photo and clip. Keep the MP4 for US$1.99."],
+  ["The 10-second trial — free to watch", `A personalised vertical film made from your own photo and clip. Keep the MP4 for ${formatUsd(PRODUCTS.film.amountCents)}.`],
   ["Invite a jury — optional", "Only if you choose: publish to your country's fictional pet court. Visitors vote free. You can unpublish any time."],
-  ["Defense petitions — optional", "If you allow them, a visitor can pay US$0.99 to file one signed defense and keep a PDF. Petitions never add votes."],
+  ["Defense petitions — optional", `If you allow them, a visitor can pay ${formatUsd(PRODUCTS.petition.amountCents)} to file one signed defense and keep a PDF. Petitions never add votes.`],
 ];
 
 export default function HowItWorks() {

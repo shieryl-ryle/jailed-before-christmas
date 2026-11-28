@@ -18,9 +18,9 @@ Tell the North Pole Pet Court your dog's name, one word that sums them up, a por
 1. **Name the suspect.** Add your dog's name, one word or phrase, one portrait and one short clip. No account needed, and your case stays private.
 2. **Five questions.** The motive, the method, the accomplice, the reaction and the bargain. Santa picks a charge from hundreds on his naughty list.
 3. **Santa's ruling (free).** For example: *Pickle, guilty of unlicensed cheese taxation.* "The fridge light came on. That means my shift started."
-4. **The trial film (free to watch).** A vertical 10-second film made from your own photo and clip. Keep the MP4 for **US$1.99**.
+4. **The trial film (free to watch).** A vertical 10-second film made from your own photo and clip. Keep the MP4 for **US$2.99**.
 5. **Invite a jury (optional).** Publish to your country's pet court. Anyone with the link can watch the trial and vote, free.
-6. **Defense petitions (optional).** If the owner allows them, a visitor can file one signed defense and keep a PDF for **US$0.99**. Petitions never change the vote.
+6. **Defense petitions (optional).** If the owner allows them, a visitor can file one signed defense and keep a PDF for **US$1.49**. Petitions never change the vote.
 
 Every case is fictional comedy built from the owner's answers. Nothing is inferred from photos or video. Cases stay private unless the owner chooses to publish, and owners can unpublish at any time.
 
@@ -33,7 +33,7 @@ Every case is fictional comedy built from the owner's answers. Nothing is inferr
 
 ## For developers
 
-A mobile-first Next.js 16 app with Postgres, private S3-compatible storage, an FFmpeg render worker, server-side PDFs and Stripe Checkout. Design decisions are recorded in [`docs/adr/`](docs/adr/).
+A mobile-first Next.js 16 app with Postgres, private S3-compatible storage, an FFmpeg render worker, server-side PDFs and Dodo Payments hosted checkout. Design decisions are recorded in [`docs/adr/`](docs/adr/).
 
 ### Run locally
 
@@ -50,7 +50,7 @@ With no environment variables, the app uses an embedded Postgres (PGlite), local
 
 ```bash
 npm run typecheck && npm run lint
-npm test                      # unit tests: catalog, generator, votes, orders, Stripe webhooks
+npm test                      # unit tests: catalog, generator, votes, orders, Dodo + Stripe adapters
 npm run media:fixtures        # phone-like test uploads (HEVC MOV with rotation, silent MP4, EXIF JPEG)
 npm run test:e2e              # Playwright: both purchase journeys, voting, petitions, demo
 SCREENS=1 npx playwright test screens viewports   # design screenshots at 390px, 360px and 1280px
@@ -64,7 +64,7 @@ Build the Docker image and run it as one container. It holds the web app and the
 
 1. Create a Postgres database and set `DATABASE_URL`.
 2. Create a private Cloudflare R2 or S3 bucket, then set `STORAGE_DRIVER=s3` and the `S3_*` variables.
-3. Set `STRIPE_SECRET_KEY`. In Stripe, add a webhook endpoint at `https://<domain>/api/webhooks/stripe` for these events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `checkout.session.async_payment_failed` and `charge.refunded`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+3. Payments use Dodo Payments. Set `DODO_API_KEY`, then run `DODO_API_KEY=… npm run dodo:setup https://<domain>`. It creates the two products and, where Dodo's API allows, the webhook. Copy the `DODO_PRODUCT_*` and `DODO_WEBHOOK_SECRET` values it prints into your environment. The webhook URL is `https://<domain>/api/webhooks/dodo`.
 4. Set `APP_URL`, `APP_SECRET` and `ADMIN_TOKEN`, plus the analytics tracker variables.
 5. Build and start the container:
 
@@ -73,7 +73,7 @@ docker build -t jailed .
 docker run -p 3000:3000 --env-file .env jailed
 ```
 
-Every variable is listed and explained in [`.env.example`](.env.example). Production refuses to start with the sandbox checkout.
+Every variable is listed and explained in [`.env.example`](.env.example). Production refuses to start with the sandbox checkout or without the Dodo product ids.
 
 ### Project map
 

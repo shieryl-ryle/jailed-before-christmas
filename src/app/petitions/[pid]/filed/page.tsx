@@ -8,7 +8,7 @@ import { petitionToken } from "@/lib/session";
 import { getOrder, reconcileOrder } from "@/lib/orders";
 import { tally } from "@/lib/cases";
 import { one } from "@/lib/db";
-import { formatUsd } from "@/lib/payments";
+import { formatUsd, PRODUCTS } from "@/lib/payments";
 
 export const metadata = { title: "Defense on record", robots: { index: false } };
 
@@ -69,7 +69,7 @@ export default async function FiledPage({ params, searchParams }: { params: Prom
       {header}
       <main className="screen">
         <div className="ok-line">
-          <span className="ok-dot"><Icon name="check" size={14} /></span> Petition published · {formatUsd(order?.amount_cents ?? 99)} paid
+          <span className="ok-dot"><Icon name="check" size={14} /></span> Petition published · {formatUsd(order?.amount_cents ?? PRODUCTS.petition.amountCents)} paid
         </div>
         <h1 className="display">Defense <span className="it block">on record.</span></h1>
         <article className="filed-card">

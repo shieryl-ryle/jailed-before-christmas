@@ -1,13 +1,13 @@
 /** Products and prices are server-controlled; the client only ever sends an order intent. */
 export const PRODUCTS = {
   film: {
-    amountCents: 199,
+    amountCents: 299,
     currency: "usd",
     name: "Trial film download",
     description: "10-second vertical trial film (9:16 MP4) + option to publish your case.",
   },
   petition: {
-    amountCents: 99,
+    amountCents: 149,
     currency: "usd",
     name: "Defense petition: publish + PDF",
     description: "Publishes one signed defense on the public case and unlocks a PDF copy. Adds 0 votes.",
@@ -35,6 +35,8 @@ export interface VerifiedEvent {
   paymentId?: string;
   email?: string;
   amountCents?: number;
+  /** Acceptable amounts (e.g. total incl. tax and pre-tax). Defaults to [amountCents]. */
+  amountCandidates?: number[];
   currency?: string;
 }
 
@@ -44,11 +46,12 @@ export interface SessionStatus {
   paymentId?: string;
   email?: string;
   amountCents?: number;
+  amountCandidates?: number[];
   currency?: string;
 }
 
 export interface PaymentProvider {
-  name: "stripe" | "simulator";
+  name: "dodo" | "stripe" | "simulator";
   /** Methods the hosted checkout really offers for this account. */
   methods(): PaymentMethodKind[];
   createCheckout(req: CheckoutRequest): Promise<{ url: string; sessionId: string }>;

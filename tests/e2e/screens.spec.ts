@@ -42,7 +42,7 @@ test("capture all 18 screens", async ({ page, browser }) => {
   await page.getByRole("link", { name: /Get the video/ }).click();
   await expect(page.getByText("One-time total")).toBeVisible();
   await shot(page, 10);
-  await page.getByRole("button", { name: /Pay US\$1.99/ }).click();
+  await page.getByRole("button", { name: /Pay US\$2.99/ }).click();
   await page.waitForURL(/sandbox/);
   await page.locator('select[name="mode"]').selectOption("now");
   await page.getByTestId("sim-pay").click();
@@ -68,7 +68,7 @@ test("capture all 18 screens", async ({ page, browser }) => {
   await vp.getByRole("button", { name: /Preview my petition/ }).click();
   await expect(vp.locator(".doc")).toBeVisible();
   await shot(vp, 17);
-  await vp.getByRole("button", { name: /Pay US\$0.99/ }).click();
+  await vp.getByRole("button", { name: /Pay US\$1.49/ }).click();
   await vp.waitForURL(/sandbox/);
   await vp.locator('select[name="mode"]').selectOption("now");
   await vp.getByTestId("sim-pay").click();

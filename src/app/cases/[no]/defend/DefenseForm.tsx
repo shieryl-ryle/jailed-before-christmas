@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Icon } from "@/components/marks";
 import { savePetition, type PetitionState } from "@/app/public-actions";
+import { formatUsd, PRODUCTS } from "@/lib/payments/provider";
 
 export function DefenseForm({ no, editId, args, defaultArg, defaultName }: {
   no: string;
@@ -35,7 +36,7 @@ export function DefenseForm({ no, editId, args, defaultArg, defaultName }: {
         <button className="btn" type="submit" disabled={pending}>
           {pending ? "Drafting…" : "Preview my petition"} <Icon name="arrow-right" size={24} />
         </button>
-        <p className="mono center small muted" style={{ margin: 0, fontSize: 12.5 }}>Free to preview · US$0.99 to publish</p>
+        <p className="mono center small muted" style={{ margin: 0, fontSize: 12.5 }}>Free to preview · {formatUsd(PRODUCTS.petition.amountCents)} to publish</p>
       </div>
     </form>
   );
