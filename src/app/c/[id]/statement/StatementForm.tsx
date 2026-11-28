@@ -56,7 +56,7 @@ function UploadTile({ caseId, kind, title, initial, locked, onReady }: { caseId:
       <div className="media">
         {tile.thumb ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={tile.thumb} alt={kind === "portrait" ? "Your dog's portrait" : "First frame of your quirky clip"} />
+          <img key={tile.thumb} src={tile.thumb} alt={kind === "portrait" ? "Your dog's portrait" : "First frame of your quirky clip"} />
         ) : (
           <div className="empty">
             <Icon name={kind === "portrait" ? "plus" : "film"} size={26} />

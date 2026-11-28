@@ -9,6 +9,7 @@ import { displayCaseNo } from "@/lib/ids";
 import { getVoterId } from "@/lib/session";
 import { config } from "@/lib/config";
 import { invitationLine } from "@/lib/copy";
+import { JuryTally } from "@/components/JuryTally";
 
 export const metadata = { title: "The jury so far" };
 
@@ -20,7 +21,6 @@ export default async function JuryPage({ params }: { params: Promise<{ no: strin
   if (!mine) redirect(`/cases/${pc.public_no}`);
   const t = await tally(pc.id);
   const name = pc.dog_name;
-  const leadingClemency = t.clemency >= t.uphold;
   return (
     <>
       <SiteHeader action={{ label: `${name}’s case`, href: `/cases/${pc.public_no}`, icon: "arrow-left" }} />
@@ -31,26 +31,7 @@ export default async function JuryPage({ params }: { params: Promise<{ no: strin
         <div className="notice" role="status">
           <span className="ok-dot"><Icon name="check" size={14} /></span> Your vote {mine === "clemency" ? "for clemency" : "to uphold"} is in.
         </div>
-        <p className="big-pct" aria-label={`${leadingClemency ? t.clemencyPct : t.upholdPct} percent ${leadingClemency ? "for clemency" : "to uphold"}`}>
-          {leadingClemency ? t.clemencyPct : t.upholdPct}<small>%</small>
-        </p>
-        <p className="it-serif" style={{ fontSize: 34, margin: "2px 0 0", lineHeight: 1 }}>{leadingClemency ? "for clemency" : "to uphold"}</p>
-        <div className="tallybar" aria-hidden="true">
-          <span className="c" style={{ width: `${t.clemencyPct}%` }} />
-          <span className="u" style={{ width: `${t.upholdPct}%` }} />
-        </div>
-        <div className="legend">
-          <span><i style={{ background: "var(--green)" }} />Clemency</span>
-          <span><b>{t.clemency}</b> <span className="muted">· {t.clemencyPct}%</span></span>
-        </div>
-        <div className="legend">
-          <span><i style={{ background: "var(--red-bright)" }} />Uphold</span>
-          <span><b>{t.uphold}</b> <span className="muted">· {t.upholdPct}%</span></span>
-        </div>
-        <div className="legend" style={{ borderTop: "1px solid var(--rule)", marginTop: 6, paddingTop: 14 }}>
-          <b>Total jury votes</b>
-          <b>{t.total}</b>
-        </div>
+        <JuryTally clemency={t.clemency} uphold={t.uphold} total={t.total} clemencyPct={t.clemencyPct} upholdPct={t.upholdPct} mine={mine} caseNo={pc.public_no} />
         {pc.is_example && <p className="hint">Example case: includes an illustrative starting tally.</p>}
         <div style={{ marginTop: 16 }}>
           <ShareButton className="btn dark" url={`${config.appUrl}/cases/${pc.public_no}`} title={`Free ${name}?`} text={invitationLine(pc.verdict)} label={`Share ${name}’s case`} />

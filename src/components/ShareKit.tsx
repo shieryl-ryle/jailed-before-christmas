@@ -110,7 +110,7 @@ export function ShareKit({ caseId, dogName, caseNo, publicUrl, caption, initialS
               </button>
             ))}
           </div>
-          <p className="hint" aria-live="polite">{msg ?? (loaded < ITEMS.length ? "Preparing files…" : "On a phone, pick TikTok, Instagram or Facebook from the share menu.")}</p>
+          <p className="hint" aria-live="polite">{msg ?? (loaded < ITEMS.length ? "Getting your files ready…" : "On a phone, pick TikTok, Instagram or Facebook from the share menu.")}</p>
           <div className="callout" style={{ marginTop: 12 }}>
             <b style={{ fontSize: 14 }}>Caption to paste</b>
             <p style={{ margin: "6px 0 10px", fontSize: 14.5 }}>{caption}</p>
@@ -121,11 +121,11 @@ export function ShareKit({ caseId, dogName, caseNo, publicUrl, caption, initialS
         <p className="muted">We couldn&apos;t make the share files. Your case link still works: <a href={publicUrl}>{publicUrl}</a></p>
       ) : (
         <div className="callout" role="status" aria-live="polite">
-          <b>Making your share video and photos…</b>
+          <b>Printing your share video and photos…</b>
           <div className="meter" style={{ background: "var(--track)" }}>
             <i style={{ width: "60%", background: "var(--green)" }} />
           </div>
-          <span className="muted small">Usually under a minute. You can leave this page and come back.</span>
+          <span className="muted small">Usually under a minute. Feel free to wander off and come back.</span>
         </div>
       )}
     </section>

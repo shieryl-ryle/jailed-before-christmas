@@ -88,11 +88,11 @@ export default async function DeliveredPage({ params, searchParams }: { params: 
           Download MP4 <Icon name="download" size={24} />
         </a>
         <details style={{ marginTop: 12 }}>
-          <summary className="small muted" style={{ cursor: "pointer" }}>Save your private link (re-download on any device)</summary>
+          <summary className="small muted" style={{ cursor: "pointer" }}>Keep your private link (opens this case on any device)</summary>
           <div className="callout" style={{ marginTop: 8 }}>
             <p style={{ margin: "0 0 8px", wordBreak: "break-all", fontSize: 13.5 }}>{privateLink}</p>
             <CopyButton text={privateLink} label="Copy private link" />
-            <p className="hint">Anyone with this link can manage this case. Don&apos;t share it — share the public case link instead.</p>
+            <p className="hint">Treat it like a key: anyone with it can manage this case. Share the public case link instead.</p>
           </div>
         </details>
         <hr className="double" />

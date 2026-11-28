@@ -3,6 +3,8 @@ import Image from "next/image";
 import { SiteFooter, SiteHeader } from "@/components/chrome";
 import { CourtSeal, Icon } from "@/components/marks";
 import { startCase } from "./actions";
+import { CourtTicker } from "@/components/CourtTicker";
+import { ExhibitTilt } from "@/components/ExhibitTilt";
 
 // Rendered per request: depends on runtime env (payment mode, admin token).
 export const dynamic = "force-dynamic";
@@ -11,14 +13,16 @@ export default function Landing() {
   return (
     <>
       <SiteHeader court action={{ label: "How it works", href: "/how-it-works", icon: "arrow-up-right" }} />
+      <CourtTicker />
       <main className="screen wide landing">
         <h1 className="hero-title" style={{ gridArea: "title" }}>
           <span className="row1">
-            Jailed <span className="it">before</span>
+            <span className="hw hw1">Jailed</span> <span className="it hw hw2">before</span>
           </span>
-          Christmas
+          <span className="hw hw3">Christmas</span>
         </h1>
-        <figure className="exhibit" style={{ gridArea: "exhibit" }} aria-label="Exhibit A: Pickle, the defendant">
+        <ExhibitTilt>
+        <figure className="exhibit" aria-label="Exhibit A: Pickle, the defendant">
           <Image src="/art/pickle-portrait.jpg" alt="Pickle, a scruffy ginger terrier in a tartan collar, on a green backdrop" width={900} height={1200} priority />
           <span className="tag-lime">EXHIBIT A</span>
           <figcaption className="nameplate">
@@ -27,6 +31,7 @@ export default function Landing() {
           </figcaption>
           <CourtSeal size={92} className="seal" />
         </figure>
+        </ExhibitTilt>
         <p className="hero-copy" style={{ gridArea: "copy" }}>
           Santa puts dogs on trial for the oddly specific crimes only their humans could report.
         </p>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon, LogoBadge } from "./marks";
 import { isSandbox } from "@/lib/payments";
 import { config } from "@/lib/config";
+import { SoundToggle } from "./SoundToggle";
 
 type Action = { label: string; href: string; icon: Parameters<typeof Icon>[0]["name"] };
 
@@ -30,11 +31,14 @@ export function SiteHeader({ action, court = false, dark = false }: { action?: A
               </span>
             )}
           </Link>
-          {action && (
-            <Link href={action.href} className="header-action">
-              {action.label} <Icon name={action.icon} size={18} />
-            </Link>
-          )}
+          <div className="header-right">
+            <SoundToggle />
+            {action && (
+              <Link href={action.href} className="header-action">
+                {action.label} <Icon name={action.icon} size={18} />
+              </Link>
+            )}
+          </div>
         </div>
       </header>
     </>

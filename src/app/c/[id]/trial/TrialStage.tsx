@@ -26,7 +26,7 @@ export function TrialStage({ caseId, initial, title, captions, retry }: { caseId
       <div className="render-wait" role="alert">
         <div>
           <p className="kicker lime">Projector jam</p>
-          <p style={{ margin: "0 0 16px" }}>The trial film didn&apos;t render. Your verdict is safe.</p>
+          <p style={{ margin: "0 0 16px" }}>The film snagged in the projector. Your verdict is safe.</p>
           <form action={retry}>
             <button className="btn lime compact" type="submit">Try rendering again</button>
           </form>
@@ -38,8 +38,8 @@ export function TrialStage({ caseId, initial, title, captions, retry }: { caseId
   return (
     <div className="render-wait" aria-live="polite">
       <div style={{ width: "100%" }}>
-        <p className="kicker lime">Rendering your trial</p>
-        <p style={{ margin: 0 }}>Cutting the portrait, the clip and Santa&apos;s sentence into 10 seconds…</p>
+        <p className="kicker lime">The court reporter is typing</p>
+        <p style={{ margin: 0 }}>Cutting your photo, your clip and Santa&apos;s sentence into ten seconds.</p>
         <div className="meter" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
           <i style={{ width: `${pct}%` }} />
         </div>

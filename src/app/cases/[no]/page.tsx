@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { SiteFooter, SiteHeader } from "@/components/chrome";
-import { GavelGlyph, Icon, PawGlyph } from "@/components/marks";
+import { Icon } from "@/components/marks";
 import { ShareButton } from "@/components/CopyButton";
 import { RulingBody } from "@/components/ruling";
 import { getPublicCase, myVote } from "@/lib/cases";
@@ -14,6 +14,7 @@ import { config } from "@/lib/config";
 import { invitationLine } from "@/lib/copy";
 import { vote } from "@/app/public-actions";
 import { CaseFilm } from "./CaseFilm";
+import { VoteButtons } from "./VoteButtons";
 
 export async function generateMetadata({ params }: { params: Promise<{ no: string }> }): Promise<Metadata> {
   const { no } = await params;
@@ -38,7 +39,9 @@ export default async function PublicCasePage({ params }: { params: Promise<{ no:
   return (
     <>
       <SiteHeader action={{ label: "All cases", href: "/court", icon: "arrow-left" }} />
-      <main className="screen">
+      <main className="screen case-page">
+        <div className="case-grid">
+          <div className="case-left">
         <p className="kicker">{courtName(pc.country)} · {displayCaseNo(pc.public_no)}{pc.is_example && <span className="example-badge">EXAMPLE</span>}</p>
         <h1 className="display">
           Free <span className="it">{pc.dog_name}?</span>
@@ -59,6 +62,8 @@ export default async function PublicCasePage({ params }: { params: Promise<{ no:
           </div>
         </div>
 
+          </div>
+          <div className="case-right">
         <p className="kicker">Your free vote</p>
         <h2 className="display xs" style={{ textTransform: "none", fontSize: 34, marginBottom: 14 }}>
           What&apos;s your <span className="it">ruling?</span>
@@ -69,18 +74,13 @@ export default async function PublicCasePage({ params }: { params: Promise<{ no:
             <Link className="btn dark" href={`/cases/${pc.public_no}/jury`}>See the jury so far <Icon name="arrow-right" size={22} /></Link>
           </div>
         ) : (
-          <div className="stack-sm">
-            <form action={vote.bind(null, pc.public_no, "clemency")}>
-              <button className="btn dark vote-btn" type="submit">Grant clemency <PawGlyph width={26} height={26} /></button>
-            </form>
-            <form action={vote.bind(null, pc.public_no, "uphold")}>
-              <button className="btn outline vote-btn" type="submit">Uphold the sentence <GavelGlyph width={26} height={26} /></button>
-            </form>
-          </div>
+          <VoteButtons clemencyAction={vote.bind(null, pc.public_no, "clemency")} upholdAction={vote.bind(null, pc.public_no, "uphold")} />
         )}
         <div className="split-links" style={{ marginTop: 30 }}>
           <ShareButton className="textlink" url={url} title={`Free ${pc.dog_name}?`} text={invitationLine(v)} label="Share case" />
           <Link href="/" className="textlink">Try my dog <Icon name="plus" size={20} /></Link>
+        </div>
+          </div>
         </div>
 
         <hr className="double" style={{ marginTop: 34 }} />

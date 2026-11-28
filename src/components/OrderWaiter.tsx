@@ -31,12 +31,12 @@ export function OrderWaiter({ orderId, dark }: { orderId: string; dark?: boolean
   }, [orderId, router]);
   return (
     <div className="callout" role="status" aria-live="polite" style={dark ? { color: "var(--green)" } : undefined}>
-      <b>Confirming your payment…</b>
+      <b>Checking with the bank…</b>
       <div className="meter" style={{ background: "var(--track)" }}>
         <i style={{ width: `${Math.min(95, 20 + tries * 8)}%`, background: "var(--green)" }} />
       </div>
       <span className="muted small">
-        {tries > 12 ? "Still waiting on the payment provider. It's safe to refresh — you will never be charged twice." : "This usually takes a few seconds."}
+        {tries > 12 ? "Still waiting on the payment provider. Refreshing is safe: you can't be charged twice." : "Usually a few seconds."}
       </span>
     </div>
   );

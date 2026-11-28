@@ -7,11 +7,12 @@ const media = (f: string) => path.resolve("tests/fixtures/media", f);
 const OUT = path.resolve("test-results/artifacts");
 fs.mkdirSync(OUT, { recursive: true });
 
+/** Tap an answer; questions 1–4 advance on their own (stamp + auto-advance), 5 needs "Reveal". */
 async function answerQuiz(page: Page, letters: string) {
   for (let i = 0; i < 5; i++) {
     await expect(page.getByText(`${i + 1} OF 5`)).toBeVisible();
     await page.locator(`label.choice:has(input[value="${letters[i]}"])`).click();
-    await page.getByRole("button", { name: i === 4 ? /Reveal Santa/ : /Next question/ }).click();
+    if (i === 4) await page.getByRole("button", { name: /Reveal Santa/ }).click();
   }
 }
 
@@ -60,7 +61,7 @@ test.describe.serial("owner + visitor journeys (sandbox payments)", () => {
     await page.goto(caseUrl + "/verdict");
 
     await expect(page.getByRole("heading", { name: "Guilty." })).toBeVisible();
-    const charge = await page.locator(".charge-title").innerText();
+    const charge = (await page.locator(".charge-title").textContent()) ?? "";
     expect(charge.length).toBeGreaterThan(5);
     await expect(page.getByText("Santa Claus").first()).toBeVisible();
     await page.screenshot({ path: `${OUT}/alt-08-verdict.png`, fullPage: true });

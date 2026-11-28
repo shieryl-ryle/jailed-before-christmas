@@ -10,37 +10,73 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "How it works" };
 
-const STEPS = [
-  ["Name the suspect", "Your dog's name, one word or phrase that sums them up, one portrait and one quirky clip. No account needed — your case stays private."],
-  ["Five questions", "Motive, method, accomplice, reaction and the bargain. Santa picks the charge from hundreds on his naughty list."],
-  ["Santa's ruling — free", "A specific charge, Santa's finding, your dog's defense in their own words, and a harmless Christmas sentence."],
-  ["The 10-second trial — free to watch", `A personalised vertical film made from your own photo and clip. Keep the MP4 for ${formatUsd(PRODUCTS.film.amountCents)}.`],
-  ["Invite a jury — optional", "Only if you choose: publish to your country's fictional pet court. Visitors vote free. You can unpublish any time."],
-  ["Defense petitions — optional", `If you allow them, a visitor can pay ${formatUsd(PRODUCTS.petition.amountCents)} to file one signed defense and keep a PDF. Petitions never add votes.`],
+const STEPS: Array<{ title: string; body: string; art: string; tag?: string }> = [
+  {
+    title: "Hand over the evidence.",
+    body: "Your dog's name, the word you'd use to describe them to a stranger, one photo and one short clip. No account. Nobody sees any of it but you.",
+    art: "/art/paw.png",
+  },
+  {
+    title: "Answer five questions.",
+    body: "Motive, method, accomplice, how they react when caught, and what it would take to buy their silence. Be honest. Santa can tell.",
+    art: "/art/cat.png",
+  },
+  {
+    title: "Hear the verdict.",
+    body: "A charge that's oddly specific to your dog, Santa's finding, your dog's defense in their own words, and a sentence nobody could object to.",
+    art: "/art/gavel.png",
+    tag: "FREE",
+  },
+  {
+    title: "Watch the 10-second trial.",
+    body: `Cut from your own photo and clip, with captions and Santa's signature. Want to keep it? The MP4 is ${formatUsd(PRODUCTS.film.amountCents)}.`,
+    art: "/art/fridge.png",
+    tag: "FREE TO WATCH",
+  },
+  {
+    title: "Call a jury, if you dare.",
+    body: "Publish to your country's pet court and let strangers vote. You get a share video and photos for TikTok and Instagram. Unpublish whenever you like.",
+    art: "/art/gift.png",
+    tag: "OPTIONAL",
+  },
+  {
+    title: "Let the public argue.",
+    body: `If you allow it, a visitor can file a signed defense for ${formatUsd(PRODUCTS.petition.amountCents)}. It goes on the record. It does not change the vote.`,
+    art: "/art/cheese.png",
+    tag: "OPTIONAL",
+  },
 ];
 
 export default function HowItWorks() {
   return (
     <>
       <SiteHeader court action={{ label: "Home", href: "/", icon: "arrow-left" }} />
-      <main className="screen">
-        <p className="kicker">Court procedure</p>
-        <Headline upper="How it" italic="works." />
-        <ol className="stack" style={{ listStyle: "none", padding: 0, margin: "26px 0 0" }}>
-          {STEPS.map(([t, d], i) => (
-            <li key={t} className="row" style={{ alignItems: "flex-start", gap: 16 }}>
-              <span className="mono" style={{ color: "var(--red)", fontSize: 13, paddingTop: 4 }}>{String(i + 1).padStart(2, "0")}</span>
-              <span>
-                <b style={{ display: "block", fontSize: 18 }}>{t}</b>
-                <span className="muted">{d}</span>
-              </span>
+      <main className="screen wide how">
+        <div className="how-head">
+          <p className="kicker">Court procedure</p>
+          <Headline upper="How it" italic="works." />
+          <p className="lead">Six steps from &ldquo;who ate the cheese&rdquo; to a signed ruling from the North Pole.</p>
+        </div>
+        <ol className="case-file">
+          {STEPS.map((s, i) => (
+            <li key={s.title} className="case-step" style={{ animationDelay: `${0.08 * i + 0.15}s` }}>
+              <span className="step-stamp" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+              <div className="step-body">
+                <h2>
+                  {s.title}
+                  {s.tag && <span className="step-tag">{s.tag}</span>}
+                </h2>
+                <p>{s.body}</p>
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="step-art" src={s.art} alt="" />
             </li>
           ))}
         </ol>
-        <p className="hint" style={{ marginTop: 22 }}>
-          Every story is fictional and based only on the owner&apos;s answers. Nothing is inferred from your photos or video.
+        <p className="hint how-note">
+          Every story is fiction, built only from your answers. Nothing is read from your photos or video.
         </p>
-        <div className="dock">
+        <div className="dock how-dock">
           <form action={startCase}>
             <button className="btn" type="submit">Put my dog on trial <Icon name="arrow-right" size={24} /></button>
           </form>

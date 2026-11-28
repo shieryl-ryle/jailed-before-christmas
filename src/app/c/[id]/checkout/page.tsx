@@ -85,7 +85,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
           </p>
           {sp.err && <p className="form-error" role="alert">{sp.err}</p>}
           {demoBlocked && <p className="form-error">Pickle&apos;s demo film isn&apos;t for sale. Start a case for your own dog.</p>}
-          {!ready && <p className="form-error">Your trial film is still rendering — the button unlocks when it&apos;s ready.</p>}
+          {!ready && <p className="form-error">Your film is still in the edit suite. The button unlocks when it&apos;s done.</p>}
           <div className="dock">
             <button className="btn" type="submit" disabled={demoBlocked || !ready}>
               Pay {formatUsd(p.amountCents)} <Icon name="lock" size={22} />

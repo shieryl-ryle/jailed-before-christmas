@@ -12,7 +12,7 @@ export default function PrivateCase() {
         <p className="kicker">Sealed record</p>
         <Headline upper="This case is" italic="private." />
         <p className="lead">
-          Drafts and purchases open only in the browser that started them, or from the private link shown after checkout.
+          Sealed cases only open in the browser that started them, or from the private link you got after checkout.
         </p>
         <div className="dock">
           <Link href="/recover" className="btn dark">Find my trial film <Icon name="arrow-right" size={22} /></Link>

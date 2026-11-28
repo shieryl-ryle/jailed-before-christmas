@@ -4,6 +4,7 @@ import { GavelGlyph, Icon } from "@/components/marks";
 import { ownedCase } from "@/lib/session";
 import { QUESTIONS, questionText } from "@/lib/questions";
 import { saveAnswer } from "@/app/actions";
+import { QuizChoices } from "./QuizChoices";
 
 export const metadata = { title: "Case intake", robots: { index: false } };
 
@@ -37,25 +38,14 @@ export default async function QuestionPage({ params, searchParams }: { params: P
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={q.art} alt="" />
         </div>
-        <form action={saveAnswer.bind(null, id, n)} style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+        <form key={`q-${n}`} action={saveAnswer.bind(null, id, n)} style={{ display: "flex", flexDirection: "column", flex: 1 }}>
           <p className="kicker" id="q-kicker">{q.kicker}</p>
           <h1 className="display sm" id="q-title" style={{ marginBottom: 22 }}>
             {t.head}
             <span className="it block">{t.tail}</span>
           </h1>
           {sp.missing && <p className="form-error" role="alert" style={{ marginTop: -10, marginBottom: 12 }}>Pick one answer to continue.</p>}
-          <fieldset className="choices" aria-labelledby="q-kicker q-title">
-            {t.choices.map((ch) => (
-              <label key={ch.id} className="choice">
-                <input type="radio" name="choice" value={ch.id} defaultChecked={selected === ch.id} />
-                <span className="letter" aria-hidden="true">{ch.id}</span>
-                <span className="txt">{ch.text}</span>
-                <span className="dot" aria-hidden="true">
-                  <Icon name="check" size={12} />
-                </span>
-              </label>
-            ))}
-          </fieldset>
+          <QuizChoices choices={t.choices} selected={selected} labelledBy="q-kicker q-title" autoAdvance={!last} />
           <div className="dock">
             <div className="nav-pair">
               <button className="back-link" type="submit" name="dir" value="back">

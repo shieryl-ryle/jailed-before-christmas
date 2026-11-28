@@ -29,7 +29,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
         <h1 className="display sm">Report this <span className="it">case.</span></h1>
         {sp.sent ? (
           <>
-            <div className="notice" role="status">Thanks — the court clerk will review it. Serious reports are taken down quickly.</div>
+            <div className="notice" role="status">Thank you. The clerk will look at it, and anything serious comes down fast.</div>
             <Link className="btn dark" href="/court">Back to the court <Icon name="arrow-right" size={22} /></Link>
           </>
         ) : (
