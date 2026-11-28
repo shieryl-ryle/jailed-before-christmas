@@ -53,7 +53,7 @@ export function QuizChoices({ choices, selected, labelledBy, autoAdvance }: {
   }, []);
 
   return (
-    <fieldset ref={fieldset} className="choices" aria-labelledby={labelledBy} onPointerDown={() => (pointer.current = true)}>
+    <fieldset ref={fieldset} data-own-sfx className="choices" aria-labelledby={labelledBy} onPointerDown={() => (pointer.current = true)}>
       {choices.map((ch) => (
         <label key={ch.id} className={`choice${stampedId === ch.id ? " just-stamped" : ""}`}>
           <input

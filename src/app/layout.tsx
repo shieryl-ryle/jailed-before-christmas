@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { TapSound } from "@/components/TapSound";
 
 const barlow = localFont({ src: "../../assets/fonts/BarlowCondensed-ExtraBold.ttf", weight: "800", variable: "--f-barlow", display: "swap" });
 const instrument = localFont({
@@ -48,7 +49,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <Tracker />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <TapSound />
+      </body>
     </html>
   );
 }

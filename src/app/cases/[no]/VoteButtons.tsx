@@ -8,7 +8,7 @@ import { gavel, pop } from "@/lib/sfx";
 export function VoteButtons({ clemencyAction, upholdAction }: { clemencyAction: () => Promise<void>; upholdAction: () => Promise<void> }) {
   const [voting, setVoting] = useState<"clemency" | "uphold" | null>(null);
   return (
-    <div className="stack-sm">
+    <div className="stack-sm" data-own-sfx>
       <form action={clemencyAction} onSubmit={() => { setVoting("clemency"); [0, 0.07, 0.14].forEach((d) => pop(d)); }}>
         <button className={`btn dark vote-btn${voting === "clemency" ? " voted" : ""}`} type="submit" disabled={!!voting}>
           {voting === "clemency" ? "Clemency noted…" : "Grant clemency"} <PawGlyph width={26} height={26} />

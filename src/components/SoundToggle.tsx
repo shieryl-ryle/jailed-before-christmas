@@ -20,6 +20,7 @@ export function SoundToggle() {
     <button
       type="button"
       className="sound-toggle"
+      data-own-sfx
       aria-pressed={on}
       aria-label={on ? "Mute court sound effects" : "Turn on court sound effects"}
       title={on ? "Sound on" : "Sound off"}

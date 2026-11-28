@@ -161,19 +161,28 @@ export function jingle(delay = 0) {
   }
 }
 
-/** Soft UI tick for taps. */
+/** Soft UI tick for taps: a short woody click with a hint of paper. */
 export function tick() {
   const c = audio();
   if (!c) return;
   const t = c.currentTime;
   const o = c.createOscillator();
   const g = c.createGain();
-  o.type = "triangle";
-  o.frequency.value = 880;
-  env(c, g, t, 0.08, 0.002, 0.05);
+  o.type = "sine";
+  o.frequency.setValueAtTime(1150, t);
+  o.frequency.exponentialRampToValueAtTime(520, t + 0.035);
+  env(c, g, t, 0.09, 0.001, 0.045);
   o.connect(g).connect(c.destination);
   o.start(t);
-  o.stop(t + 0.08);
+  o.stop(t + 0.07);
+  const n = noise(c, 0.02);
+  const f = c.createBiquadFilter();
+  f.type = "highpass";
+  f.frequency.value = 3500;
+  const ng = c.createGain();
+  env(c, ng, t, 0.04, 0.001, 0.015);
+  n.connect(f).connect(ng).connect(c.destination);
+  n.start(t);
 }
 
 /** Paw "pop" for clemency. */
