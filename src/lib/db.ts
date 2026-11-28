@@ -21,7 +21,13 @@ async function createPg(url: string): Promise<Db> {
   const pool = new Pool({
     connectionString: url,
     max: Number(process.env.PG_POOL_MAX || 5),
-    ssl: /sslmode=require|neon|supabase|render\.com|railway/.test(url) ? { rejectUnauthorized: false } : undefined,
+    // TLS for public hosted endpoints; Railway's private network (*.railway.internal) is plain TCP.
+    ssl:
+      process.env.PGSSL === "0" || /\.railway\.internal|localhost|127\.0\.0\.1/.test(url)
+        ? undefined
+        : process.env.PGSSL === "1" || /sslmode=require|neon|supabase|render\.com|rlwy\.net|railway\.app/.test(url)
+          ? { rejectUnauthorized: false }
+          : undefined,
   });
   const query: Db["query"] = async (sql, params = []) => (await pool.query(sql, params as unknown[])).rows;
   return {
