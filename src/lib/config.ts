@@ -54,6 +54,8 @@ export const config = {
     webhookSecret: process.env.DODO_WEBHOOK_SECRET || "",
     productFilm: process.env.DODO_PRODUCT_FILM || "",
     productPetition: process.env.DODO_PRODUCT_PETITION || "",
+    /** Optional: the Appeal button only shows once this is set. */
+    productAppeal: process.env.DODO_PRODUCT_APPEAL || "",
   },
   /** HMAC secret used for signed links and the simulator webhook. */
   appSecret: process.env.APP_SECRET || "dev-only-secret-change-me",

@@ -73,3 +73,27 @@ describe("generator", () => {
     expect(seen.size).toBeGreaterThan(120);
   });
 });
+
+describe("appeals", () => {
+  const inputs: VerdictInputs = { dogName: "Momo", clue: "sock thief", answers: { motive: "A", method: "A", accomplice: "B", reaction: "C", bargain: "C" } };
+  it("normal verdicts are unchanged by the appeal machinery", () => {
+    expect(generateVerdict(inputs)).toEqual(generateVerdict(inputs, {}));
+  });
+  it("never repeats a charge across successive appeals", () => {
+    const seen = [generateVerdict(inputs).premiseId];
+    for (let n = 1; n <= 25; n++) {
+      const v = generateVerdict(inputs, { exclude: seen, appeal: n });
+      expect(seen).not.toContain(v.premiseId);
+      expect(v.appeal).toBe(n);
+      seen.push(v.premiseId);
+    }
+    expect(new Set(seen).size).toBe(26);
+  });
+  it("Pickle's appeal leaves the approved fixture", () => {
+    const pickle: VerdictInputs = { dogName: "Pickle", clue: "cheese tax", answers: { motive: "A", method: "B", accomplice: "C", reaction: "A", bargain: "B" } };
+    const first = generateVerdict(pickle);
+    const appeal = generateVerdict(pickle, { exclude: [first.premiseId], appeal: 1 });
+    expect(appeal.fixture).toBeUndefined();
+    expect(appeal.charge).not.toBe("Unlicensed cheese taxation");
+  });
+});

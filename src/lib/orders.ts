@@ -2,7 +2,7 @@ import { config } from "./config";
 import { q, one, tx } from "./db";
 import { newId } from "./ids";
 import { paymentProvider, PRODUCTS, type PaymentMethodKind, type ProductKind, type VerifiedEvent } from "./payments";
-import type { CaseRow, RenderRow } from "./cases";
+import { appealVerdict, type CaseRow, type RenderRow } from "./cases";
 
 export interface OrderRow {
   id: string;
@@ -31,7 +31,8 @@ export async function getOrder(id: string) {
 
 export async function fulfilledFilmOrder(caseId: string, renderId?: string | null) {
   return one<OrderRow>(
-    `select * from orders where case_id=$1 and kind='film' and status='fulfilled' ${renderId ? "and render_id=$2" : ""}
+    // A paid appeal includes its new film, so it counts as a film purchase for that render.
+    `select * from orders where case_id=$1 and kind in ('film','appeal') and status='fulfilled' ${renderId ? "and render_id=$2" : ""}
      order by fulfilled_at desc limit 1`,
     renderId ? [caseId, renderId] : [caseId],
   );
@@ -63,6 +64,21 @@ export async function createFilmCheckout(c: CaseRow, render: RenderRow, method?:
     [id, c.id, render.id, p.amountCents, p.currency, paymentProvider().name],
   );
   const url = await startCheckout(order, `/c/${c.id}/delivered`, `/c/${c.id}/checkout?cancelled=1`, method);
+  return { url };
+}
+
+/** Appeal to Santa: a new charge, verdict and film for a case that already has a verdict. */
+export async function createAppealCheckout(c: CaseRow) {
+  if (!config.checkoutEnabled) throw new OrderError("Checkout is paused. Please try again shortly.");
+  if (!c.current_verdict_id) throw new OrderError("There's no verdict to appeal yet.");
+  if (c.taken_down_at) throw new OrderError("This case can't be appealed.");
+  const p = PRODUCTS.appeal;
+  const id = `ord_${newId(10)}`;
+  const [order] = await q<OrderRow>(
+    `insert into orders (id, kind, case_id, amount_cents, currency, provider, note) values ($1,'appeal',$2,$3,$4,$5,$6) returning *`,
+    [id, c.id, p.amountCents, p.currency, paymentProvider().name, `appeal of verdict ${c.current_verdict_id}`],
+  );
+  const url = await startCheckout(order, `/c/${c.id}/appeal`, `/c/${c.id}/appeal?cancelled=1`);
   return { url };
 }
 
@@ -132,6 +148,14 @@ export async function fulfillOrder(
       return { status: "refund_required" as const, order: o };
     };
 
+    if (o.kind === "appeal") {
+      // Exactly one new verdict per paid appeal (the order row is locked above).
+      const { renderId } = await appealVerdict(o.case_id, query);
+      await query(`update orders set status='fulfilled', fulfilled_at=now(), render_id=$2, updated_at=now() where id=$1`, [o.id, renderId]);
+      if (ev.email) await query(`update cases set owner_email=coalesce(owner_email, $2) where id=$1`, [o.case_id, ev.email]);
+      return { status: "fulfilled" as const, order: o };
+    }
+
     if (o.kind === "film") {
       const [dup] = await query(
         `select id from orders where case_id=$1 and render_id=$2 and kind='film' and status='fulfilled' and id<>$3 limit 1`,
@@ -157,6 +181,11 @@ export async function fulfillOrder(
   });
 
   if (result.status === "refund_required") await issueRefund(orderId);
+  if (result.status === "fulfilled" && result.order?.kind === "appeal") {
+    // A published case gets a fresh share kit once the appeal film is ready.
+    const { queueShareKit } = await import("./worker");
+    await queueShareKit(result.order.case_id);
+  }
   return result.status;
 }
 

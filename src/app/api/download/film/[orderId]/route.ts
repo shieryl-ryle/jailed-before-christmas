@@ -12,7 +12,7 @@ import type { RenderRow, VerdictRow } from "@/lib/cases";
 export async function GET(req: Request, ctx: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await ctx.params;
   const o = await getOrder(orderId);
-  if (!o || o.kind !== "film" || o.status !== "fulfilled" || !o.render_id) return new Response("Not found", { status: 404 });
+  if (!o || (o.kind !== "film" && o.kind !== "appeal") || o.status !== "fulfilled" || !o.render_id) return new Response("Not found", { status: 404 });
   const sig = new URL(req.url).searchParams.get("sig");
   const ok = verifyLink(`film:${o.id}`, sig) || !!(await ownedCase(o.case_id));
   if (!ok) return new Response("Not found", { status: 404 });

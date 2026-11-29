@@ -26,6 +26,8 @@ export interface VerdictResult {
   captions: { charge: string; defense: string; sentence: string };
   petitionArgs: PetitionArg[];
   fixture?: "pickle";
+  /** Set on verdicts issued by a paid appeal (1 = first appeal). */
+  appeal?: number;
 }
 
 export interface VerdictInputs {
@@ -136,12 +138,17 @@ function seedOf(i: VerdictInputs) {
   return `${i.dogName.toLowerCase()}|${i.clue.toLowerCase()}|${a.motive}${a.method}${a.accomplice}${a.reaction}${a.bargain}`;
 }
 
-export function chooseFamily(inputs: VerdictInputs): FamilyId {
+/** Families from best to worst fit for these inputs. */
+export function familyOrder(inputs: VerdictInputs): FamilyId[] {
   const scores = scoreFamilies(inputs);
   const seed = seedOf(inputs);
   return (Object.keys(scores) as FamilyId[]).sort(
     (x, y) => scores[y] - scores[x] || (hash(seed + x) % 997) - (hash(seed + y) % 997),
-  )[0];
+  );
+}
+
+export function chooseFamily(inputs: VerdictInputs): FamilyId {
+  return familyOrder(inputs)[0];
 }
 
 const AFFINITY: Record<QuestionKey, Record<Choice, string[]>> = {
@@ -152,23 +159,32 @@ const AFFINITY: Record<QuestionKey, Record<Choice, string[]>> = {
   bargain: { A: ["sofa", "cushion"], B: ["cheddar", "cheese"], C: ["walk", "route"] },
 };
 
-export function choosePremise(inputs: VerdictInputs, family: FamilyId): CatalogPremise {
+/** A family's premises from best to worst fit (the first is the normal verdict's premise). */
+export function premiseOrder(inputs: VerdictInputs, family: FamilyId): CatalogPremise[] {
   const toks = tokens(inputs.clue);
   const seed = seedOf(inputs);
   const words = (Object.keys(AFFINITY) as QuestionKey[]).flatMap((k) => AFFINITY[k][inputs.answers[k]]);
-  const list = PREMISES.filter((p) => p.family === family);
-  let best = list[0];
-  let bestScore = -Infinity;
-  for (const p of list) {
-    const text = `${p.charge} ${p.kw.join(" ")} ${p.place} ${p.loot} ${p.deed}`.toLowerCase();
-    const aff = words.reduce((s, w) => s + (text.includes(w) ? 1 : 0), 0);
-    const score = premiseKwScore(p, toks) * 100 + aff + (hash(seed + p.id) % 1000) / 250;
-    if (score > bestScore) {
-      bestScore = score;
-      best = p;
-    }
+  return PREMISES.filter((p) => p.family === family)
+    .map((p) => {
+      const text = `${p.charge} ${p.kw.join(" ")} ${p.place} ${p.loot} ${p.deed}`.toLowerCase();
+      const aff = words.reduce((s, w) => s + (text.includes(w) ? 1 : 0), 0);
+      return { p, score: premiseKwScore(p, toks) * 100 + aff + (hash(seed + p.id) % 1000) / 250 };
+    })
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.p);
+}
+
+export function choosePremise(inputs: VerdictInputs, family: FamilyId): CatalogPremise {
+  return premiseOrder(inputs, family)[0];
+}
+
+/** Best-fitting premise not in `exclude` (used by appeals: never repeat a charge for this dog). */
+export function nextPremise(inputs: VerdictInputs, exclude: Set<string>): CatalogPremise {
+  for (const fam of familyOrder(inputs)) {
+    const p = premiseOrder(inputs, fam).find((x) => !exclude.has(x.id));
+    if (p) return p;
   }
-  return best;
+  return premiseOrder(inputs, familyOrder(inputs)[0])[0];
 }
 
 /* -------------------------- text assembly -------------------------- */
@@ -317,20 +333,21 @@ function pickleFixture(inputs: VerdictInputs): VerdictResult {
 
 /* ---------------------------- generate ---------------------------- */
 
-export function generateVerdict(raw: VerdictInputs): VerdictResult {
+export function generateVerdict(raw: VerdictInputs, opts: { exclude?: string[]; appeal?: number } = {}): VerdictResult {
   const inputs: VerdictInputs = {
     dogName: raw.dogName.trim().slice(0, 24) || "The defendant",
     clue: cleanClue(raw.clue),
     answers: raw.answers,
   };
   const a = inputs.answers;
-  if (`${inputs.dogName.toLowerCase()}|${inputs.clue.toLowerCase()}|${a.motive}${a.method}${a.accomplice}${a.reaction}${a.bargain}` === PICKLE_KEY) {
+  const appealing = !!opts.appeal;
+  if (!appealing && `${inputs.dogName.toLowerCase()}|${inputs.clue.toLowerCase()}|${a.motive}${a.method}${a.accomplice}${a.reaction}${a.bargain}` === PICKLE_KEY) {
     return pickleFixture(inputs);
   }
-  const family = chooseFamily(inputs);
+  const p = appealing ? nextPremise(inputs, new Set(opts.exclude ?? [])) : choosePremise(inputs, chooseFamily(inputs));
+  const family = p.family;
   const fam = FAMILY_BY_ID[family];
-  const p = choosePremise(inputs, family);
-  const seed = seedOf(inputs);
+  const seed = seedOf(inputs) + (appealing ? `#appeal${opts.appeal}` : "");
   const n = inputs.dogName;
 
   // Two sentences: what happened, then who helped and what would buy silence.
@@ -353,6 +370,7 @@ export function generateVerdict(raw: VerdictInputs): VerdictResult {
     defense,
     sentence,
     request: REQUEST[a.bargain],
+    ...(appealing ? { appeal: opts.appeal } : {}),
     captions: {
       charge: p.charge,
       defense: firstSentence(p.excuse),

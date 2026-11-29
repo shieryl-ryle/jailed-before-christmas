@@ -19,4 +19,8 @@ export function isSandbox() {
     (config.paymentProvider === "dodo" && config.dodo.mode === "test")
   );
 }
+/** Appeals need their own product on Dodo; other providers price them inline. */
+export function appealAvailable() {
+  return config.paymentProvider !== "dodo" || !!config.dodo.productAppeal;
+}
 export * from "./provider";

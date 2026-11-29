@@ -1,6 +1,7 @@
 import { one } from "@/lib/db";
 import { getPublicCase, type RenderRow } from "@/lib/cases";
 import { serveStored } from "@/lib/http/serve";
+import { storage } from "@/lib/storage";
 
 /** Public media for published cases only: portrait | thumb | poster | preview | captions.vtt */
 export async function GET(req: Request, ctx: { params: Promise<{ no: string; variant: string }> }) {
@@ -46,6 +47,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ no: string; var
   const r = pc.render_id ? await one<RenderRow>(`select * from renders where id=$1 and status='ready'`, [pc.render_id]) : undefined;
   if (!r) return new Response("Not found", { status: 404 });
   if (variant === "poster") return serveStored(req, r.poster_key!, "image/jpeg", { cache: "public" });
-  if (variant === "preview") return serveStored(req, r.preview_key!, "video/mp4", { cache: "public" });
+  if (variant === "preview") {
+    // Published cases are paid: serve the clean public film (older renders fall back to the preview).
+    const clean = r.final_key ? r.final_key.replace(/final.mp4$/, "public.mp4") : null;
+    if (clean && (await storage().stat(clean))) return serveStored(req, clean, "video/mp4", { cache: "public" });
+    return serveStored(req, r.preview_key!, "video/mp4", { cache: "public" });
+  }
   return new Response("Not found", { status: 404 });
 }

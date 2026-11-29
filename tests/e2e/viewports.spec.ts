@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
+import os from "node:os";
+import path from "node:path";
 import fs from "node:fs";
 
-const OUT = "test-results/viewports";
+const OUT = path.join(process.env.PW_OUT || path.join(os.tmpdir(), "jbc-test-results"), "viewports");
 
 test("no horizontal overflow at 360px on public + demo screens", async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });

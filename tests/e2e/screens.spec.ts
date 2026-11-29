@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -7,7 +8,7 @@ import path from "node:path";
  * screenshots at the PDF's pixel width (725 px) for side-by-side comparison.
  * Run: SCREENS=1 npx playwright test screens
  */
-const OUT = path.resolve("test-results/screens");
+const OUT = path.join(process.env.PW_OUT || path.join(os.tmpdir(), "jbc-test-results"), "screens");
 test.skip(!process.env.SCREENS, "set SCREENS=1 to capture design screenshots");
 test.use({ viewport: { width: 390, height: 843 }, deviceScaleFactor: 725 / 390 });
 

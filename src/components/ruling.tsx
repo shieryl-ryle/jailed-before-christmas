@@ -8,7 +8,7 @@ export function RulingBody({ caseNo, verdict, photo }: { caseNo: string; verdict
     <article aria-label={`Santa's ruling in the case of ${verdict.dogName}`}>
       <div className="row between" style={{ alignItems: "flex-start" }}>
         <div>
-          <p className="kicker">Santa&apos;s ruling · {caseNo}</p>
+          <p className="kicker">Santa&apos;s ruling{verdict.appeal ? " on appeal" : ""} · {caseNo}</p>
           <h1 className="guilty">Guilty.</h1>
         </div>
         {photo && (

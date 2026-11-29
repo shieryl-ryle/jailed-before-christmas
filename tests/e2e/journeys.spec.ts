@@ -1,10 +1,11 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
+import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 const media = (f: string) => path.resolve("tests/fixtures/media", f);
-const OUT = path.resolve("test-results/artifacts");
+const OUT = path.join(process.env.PW_OUT || path.join(os.tmpdir(), "jbc-test-results"), "artifacts");
 fs.mkdirSync(OUT, { recursive: true });
 
 /** Tap an answer; questions 1–4 advance on their own (stamp + auto-advance), 5 needs "Reveal". */
@@ -232,6 +233,27 @@ test.describe.serial("owner + visitor journeys (sandbox payments)", () => {
     await expect(page.getByText("Not filed · refunded")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(/has been refunded/)).toBeVisible();
     await visitor.close();
+  });
+
+  test("owner appeals (US$1.49): new charge, reveal, new film", async () => {
+    const o = await owner.newPage();
+    await o.goto(caseUrl + "/verdict");
+    const before = (await o.locator(".charge-title").textContent()) ?? "";
+    await o.getByRole("link", { name: /Appeal to Santa/ }).click();
+    await expect(o.getByRole("heading", { name: /Objection/ })).toBeVisible();
+    await o.getByRole("button", { name: /File the appeal/ }).click();
+    await o.waitForURL(/\/sandbox\/checkout\//);
+    await o.locator('select[name="mode"]').selectOption("late");
+    await o.getByTestId("sim-pay").click();
+    await expect(o.getByRole("heading", { name: /Santa has/ })).toBeVisible({ timeout: 30_000 });
+    await o.getByRole("link", { name: /Hear the new verdict/ }).click();
+    await expect(o.getByText(/Santa.s ruling on appeal/)).toBeVisible({ timeout: 20_000 });
+    const after = (await o.locator(".charge-title").textContent()) ?? "";
+    expect(after).not.toBe(before);
+    await o.getByRole("link", { name: /Play the 10-second trial/ }).click();
+    await expect(o.locator("video")).toBeVisible({ timeout: 150_000 });
+    await expect(o.getByRole("link", { name: /Download my film/ })).toBeVisible();
+    await o.close();
   });
 
   test("owner can unpublish; public link then 404s", async () => {

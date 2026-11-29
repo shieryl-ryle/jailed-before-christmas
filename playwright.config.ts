@@ -1,7 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
+import os from "node:os";
+import path from "node:path";
+
+// Test output lives outside the project: the dev server reloads pages when files inside it change.
+const OUT = process.env.PW_OUT || path.join(os.tmpdir(), "jbc-test-results");
 
 export default defineConfig({
   testDir: "tests/e2e",
+  outputDir: path.join(OUT, "runs"),
   timeout: 240_000,
   expect: { timeout: 20_000 },
   fullyParallel: false,

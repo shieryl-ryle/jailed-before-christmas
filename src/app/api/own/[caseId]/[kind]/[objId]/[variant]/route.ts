@@ -1,6 +1,7 @@
 import { one } from "@/lib/db";
 import { ownedCase } from "@/lib/session";
 import { serveStored } from "@/lib/http/serve";
+import { storage } from "@/lib/storage";
 import type { MediaRow, RenderRow } from "@/lib/cases";
 
 /**
@@ -39,7 +40,13 @@ The Christmas sentence: ${cap.sentence} — Santa Claus
       return new Response(vtt, { headers: { "Content-Type": "text/vtt; charset=utf-8", "Cache-Control": "private, no-store" } });
     }
     if (r.status !== "ready") return new Response("Not found", { status: 404 });
-    if (variant === "preview") return serveStored(req, r.preview_key!, "video/mp4");
+    if (variant === "preview") {
+      // Once this film is paid for, the owner watches it clean (no FREE PREVIEW watermark).
+      const paid = await one(`select 1 from orders where render_id=$1 and kind in ('film','appeal') and status='fulfilled'`, [r.id]);
+      const clean = paid && r.final_key ? r.final_key.replace(/final.mp4$/, "public.mp4") : null;
+      if (clean && (await storage().stat(clean))) return serveStored(req, clean, "video/mp4");
+      return serveStored(req, r.preview_key!, "video/mp4");
+    }
     if (variant === "poster") return serveStored(req, r.poster_key!, "image/jpeg");
   }
   return new Response("Not found", { status: 404 });

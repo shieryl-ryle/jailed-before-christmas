@@ -47,7 +47,8 @@ function amountsOf(p: DodoPayment) {
 /** Buyers may pay in local currency (e.g. PHP), so match on the product rather than the USD amount. */
 function productMatches(p: DodoPayment) {
   const kind = p.metadata?.kind;
-  const want = kind === "film" ? config.dodo.productFilm : kind === "petition" ? config.dodo.productPetition : "";
+  const want =
+    kind === "film" ? config.dodo.productFilm : kind === "petition" ? config.dodo.productPetition : kind === "appeal" ? config.dodo.productAppeal : "";
   return !!want && !!p.product_cart?.length && p.product_cart.every((i) => i.product_id === want && (i.quantity ?? 1) === 1);
 }
 
@@ -73,7 +74,7 @@ export function verifyStandardWebhook(raw: string, headers: Headers, secret: str
 
 export function dodoProvider(): PaymentProvider {
   const api = dodoApi();
-  const productId = { film: config.dodo.productFilm, petition: config.dodo.productPetition };
+  const productId = { film: config.dodo.productFilm, petition: config.dodo.productPetition, appeal: config.dodo.productAppeal };
   const verifiedPrices = new Map<string, boolean>();
 
   /** Refuse to sell if a Dodo product's price drifted from PRODUCTS (checked once per process). */

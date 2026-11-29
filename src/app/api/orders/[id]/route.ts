@@ -9,7 +9,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const o = await getOrder(id);
   if (!o) return json({ error: "not found" }, 404);
   let allowed = false;
-  if (o.kind === "film") allowed = !!(await ownedCase(o.case_id));
+  if (o.kind === "film" || o.kind === "appeal") allowed = !!(await ownedCase(o.case_id));
   else if (o.petition_id) {
     const p = await getPetition(o.petition_id);
     allowed = !!p && petitionTokenOk(p, await petitionToken(p.id));

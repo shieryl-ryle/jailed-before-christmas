@@ -110,9 +110,37 @@ export interface RenderInputs {
   onProgress?: (pct: number) => void;
 }
 
+/**
+ * Watermark for the FREE preview only (the paid MP4, the public film of a published case and the
+ * share video stay clean): faint diagonal "FREE PREVIEW" bands + a corner badge with the case no.
+ */
+export function buildWatermarkAss(caseLabel: string) {
+  // Diagonal bands kept above the subtitle zone (y > ~600 holds the defense caption).
+  const band = (y: number) =>
+    `Dialogue: 0,0:00:00.00,0:00:10.00,WM,,0,0,0,,{\\an5\\pos(270,${y})\\frz24\\alpha&HB4&}FREE PREVIEW · FREE PREVIEW\n`;
+  return `[Script Info]
+ScriptType: v4.00+
+PlayResX: 540
+PlayResY: 960
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: WM,Barlow Condensed ExtraBold,50,&H00E8F9FF,&H00E8F9FF,&H00323D13,&H00000000,0,0,0,0,100,100,2,0,1,1.5,0,5,0,0,0,1
+Style: Badge,Space Mono,17,&H00323D13,&H00323D13,&H00ABEDE3,&H00ABEDE3,0,0,0,0,100,100,2,0,3,7,0,9,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+${band(230)}${band(470)}Dialogue: 1,0:00:00.00,0:00:10.00,Badge,,0,0,0,,{\\an9\\pos(522,22)}PREVIEW · ${assEscape(caseLabel)}
+`;
+}
+
 export interface RenderOutputs {
   final: string;
   preview: string;
+  /** Clean 540p film for the public page of a published (paid) case. */
+  publicFilm: string;
   poster: string;
 }
 
@@ -210,9 +238,16 @@ export async function renderTrialFilm(inputs: RenderInputs): Promise<RenderOutpu
       }
     },
   });
+  // Free preview: 540p with the watermark. Public film: 540p clean.
+  await fsp.writeFile(path.join(dir, "watermark.ass"), buildWatermarkAss(inputs.caseLabel), "utf8");
+  await ffmpeg(
+    ["-i", "final.mp4", "-vf", "scale=540:960,subtitles=watermark.ass:fontsdir=fonts", "-c:v", "libx264", "-preset", "veryfast", "-crf", "25", "-pix_fmt", "yuv420p",
+      "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", "preview.mp4"],
+    { cwd: dir, timeoutMs: 120_000 },
+  );
   await ffmpeg(
     ["-i", "final.mp4", "-vf", "scale=540:960", "-c:v", "libx264", "-preset", "veryfast", "-crf", "25", "-pix_fmt", "yuv420p",
-      "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", "preview.mp4"],
+      "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", "public.mp4"],
     { cwd: dir, timeoutMs: 120_000 },
   );
   await ffmpeg(["-ss", "4", "-i", "final.mp4", "-frames:v", "1", "-vf", "scale=540:-2", "-q:v", "3", "poster.jpg"], {
@@ -223,6 +258,7 @@ export async function renderTrialFilm(inputs: RenderInputs): Promise<RenderOutpu
   return {
     final: path.join(dir, "final.mp4"),
     preview: path.join(dir, "preview.mp4"),
+    publicFilm: path.join(dir, "public.mp4"),
     poster: path.join(dir, "poster.jpg"),
   };
 }

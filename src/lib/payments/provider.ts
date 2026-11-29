@@ -12,6 +12,12 @@ export const PRODUCTS = {
     name: "Defense petition: publish + PDF",
     description: "Publishes one signed defense on the public case and unlocks a PDF copy. Adds 0 votes.",
   },
+  appeal: {
+    amountCents: 149,
+    currency: "usd",
+    name: "Appeal to Santa",
+    description: "Santa reconsiders: a brand-new charge, finding, defense and sentence, plus a new 10-second trial film (MP4).",
+  },
 } as const;
 export type ProductKind = keyof typeof PRODUCTS;
 

@@ -39,8 +39,9 @@ async function main() {
   console.log(`Dodo ${mode} mode`);
   const film = await ensureProduct("film", process.env.DODO_PRODUCT_FILM);
   const petition = await ensureProduct("petition", process.env.DODO_PRODUCT_PETITION);
-  const out = [`DODO_PRODUCT_FILM=${film}`, `DODO_PRODUCT_PETITION=${petition}`];
-  if (appUrl) {
+  const appeal = await ensureProduct("appeal", process.env.DODO_PRODUCT_APPEAL);
+  const out = [`DODO_PRODUCT_FILM=${film}`, `DODO_PRODUCT_PETITION=${petition}`, `DODO_PRODUCT_APPEAL=${appeal}`];
+  if (appUrl && !process.env.SKIP_WEBHOOK) {
     const url = `${appUrl}/api/webhooks/dodo`;
     try {
       const wh = await api<{ id: string }>("POST", "/webhooks", {

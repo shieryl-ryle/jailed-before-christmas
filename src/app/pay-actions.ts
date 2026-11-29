@@ -3,9 +3,9 @@
 import { redirect } from "next/navigation";
 import { ownedCase, petitionToken } from "@/lib/session";
 import { currentRender } from "@/lib/cases";
-import { createFilmCheckout, createPetitionCheckout, OrderError } from "@/lib/orders";
+import { createAppealCheckout, createFilmCheckout, createPetitionCheckout, OrderError } from "@/lib/orders";
 import { getPetition, petitionTokenOk } from "@/lib/petitions";
-import { isSandbox } from "@/lib/payments";
+import { appealAvailable, isSandbox } from "@/lib/payments";
 
 export async function buyFilm(id: string, form: FormData) {
   const c = await ownedCase(id);
@@ -36,6 +36,21 @@ export async function buyPetition(petitionId: string, caseNo: string) {
     url = res.url!;
   } catch (e) {
     if (e instanceof OrderError) redirect(`/cases/${caseNo}/petition/${petitionId}?err=${encodeURIComponent(e.message)}`);
+    throw e;
+  }
+  redirect(url);
+}
+
+export async function buyAppeal(id: string) {
+  const c = await ownedCase(id);
+  if (!c) redirect(`/c/${id}/private`);
+  if (!appealAvailable()) redirect(`/c/${id}/appeal?err=${encodeURIComponent("Appeals aren't open yet.")}`);
+  if (c.is_demo && !isSandbox()) redirect(`/c/${id}/appeal?err=${encodeURIComponent("Pickle's demo can't be appealed. Start a case for your own dog.")}`);
+  let url: string;
+  try {
+    url = (await createAppealCheckout(c)).url;
+  } catch (e) {
+    if (e instanceof OrderError) redirect(`/c/${id}/appeal?err=${encodeURIComponent(e.message)}`);
     throw e;
   }
   redirect(url);

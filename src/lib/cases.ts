@@ -1,4 +1,4 @@
-import { q, one, tx } from "./db";
+import { q, one, tx, type Db } from "./db";
 import { newId, newToken, sha256 } from "./ids";
 import { generateVerdict, type VerdictInputs, type VerdictResult } from "./catalog/generate";
 import { isComplete, type Answers, type Choice, type QuestionKey } from "./questions";
@@ -62,6 +62,18 @@ export interface RenderRow {
   final_key: string | null;
   poster_key: string | null;
   error: string | null;
+}
+
+/** JSON with object keys sorted, so jsonb round-trips compare equal. */
+export function stableJson(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stableJson).join(",")}]`;
+  if (v && typeof v === "object") {
+    return `{${Object.keys(v as Record<string, unknown>)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${stableJson((v as Record<string, unknown>)[k])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(v);
 }
 
 /** Pickle's demo always presents as the approved public case number. */
@@ -142,7 +154,8 @@ export async function ensureVerdict(caseId: string) {
     let verdict: VerdictRow | undefined;
     if (c.current_verdict_id) {
       [verdict] = await query<VerdictRow>(`select * from verdicts where id=$1`, [c.current_verdict_id]);
-      if (verdict && JSON.stringify(verdict.inputs) !== JSON.stringify(inputs)) verdict = undefined;
+      // jsonb reorders object keys, so compare canonically.
+      if (verdict && stableJson(verdict.inputs) !== stableJson(inputs)) verdict = undefined;
     }
     if (!verdict) {
       const result = generateVerdict(inputs);
@@ -312,4 +325,53 @@ export function timeAgo(d: Date, now = new Date()) {
   if (h < 36) return `${h} hr${h === 1 ? "" : "s"} ago`;
   const days = Math.round(h / 24);
   return `${days} day${days === 1 ? "" : "s"} ago`;
+}
+
+/** The next public case this browser hasn't voted on (real cases before examples), for the jury loop. */
+export async function nextCaseFor(voterId: string | undefined, excludeCaseId: string) {
+  const rows = await q<Record<string, unknown>>(
+    `${PUBLIC_SELECT}
+     where ${PUBLIC_WHERE} and c.id <> $1
+       and not exists (select 1 from votes v where v.case_id = c.id and v.voter_id = $2)
+     order by c.is_example asc, random() limit 1`,
+    [excludeCaseId, voterId ?? ""],
+  );
+  return rows[0] ? toPublic(rows[0]) : undefined;
+}
+
+export async function votesBy(voterId: string | undefined) {
+  if (!voterId) return 0;
+  const [r] = await q<{ n: number }>(`select count(*)::int as n from votes where voter_id=$1`, [voterId]);
+  return r?.n ?? 0;
+}
+
+/* ----------------------------- appeals ----------------------------- */
+
+/**
+ * Issue an appeal verdict inside the caller's transaction: same evidence and answers, a charge
+ * this dog hasn't had before, a new immutable verdict version and a queued render.
+ */
+export async function appealVerdict(caseId: string, query: Db["query"]) {
+  const [c] = await query<CaseRow>(`select * from cases where id=$1 for update`, [caseId]);
+  if (!c?.current_verdict_id || !c.portrait_media_id || !c.clip_media_id) throw new Error("case has no verdict to appeal");
+  const past = await query<{ premise_id: string; n: number }>(
+    `select premise_id, (result->>'appeal')::int as n from verdicts where case_id=$1`,
+    [caseId],
+  );
+  const appealNo = Math.max(0, ...past.map((p) => p.n ?? 0)) + 1;
+  const inputs = inputsOf(c);
+  const result = generateVerdict(inputs, { exclude: past.map((p) => p.premise_id), appeal: appealNo });
+  const [{ v }] = await query<{ v: number }>(`select coalesce(max(version),0)+1 as v from verdicts where case_id=$1`, [caseId]);
+  const id = newId(9);
+  await query(
+    `insert into verdicts (id, case_id, version, catalog_version, premise_id, family, inputs, result) values ($1,$2,$3,$4,$5,$6,$7,$8)`,
+    [id, caseId, v, result.catalogVersion, result.premiseId, result.family, JSON.stringify(inputs), JSON.stringify(result)],
+  );
+  await query(`update cases set current_verdict_id=$2, updated_at=now() where id=$1`, [caseId, id]);
+  const renderId = newId(9);
+  await query(
+    `insert into renders (id, case_id, verdict_id, portrait_media_id, clip_media_id) values ($1,$2,$3,$4,$5)`,
+    [renderId, caseId, id, c.portrait_media_id, c.clip_media_id],
+  );
+  return { verdictId: id, renderId, appealNo };
 }

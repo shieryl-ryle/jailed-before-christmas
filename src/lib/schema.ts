@@ -165,4 +165,8 @@ alter table cases add column if not exists share_source text;
 alter table cases add column if not exists share_key text;
 alter table cases add column if not exists share_attempts int not null default 0;
 alter table cases add column if not exists share_error text;
+
+-- Paid appeals ("Appeal to Santa"): a third order kind.
+alter table orders drop constraint if exists orders_kind_check;
+alter table orders add constraint orders_kind_check check (kind in ('film','petition','appeal'));
 `;

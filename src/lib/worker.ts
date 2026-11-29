@@ -53,6 +53,7 @@ export async function processNextRender(): Promise<boolean> {
     const base = `renders/${job.case_id}/${job.id}`;
     await storage().put(`${base}/final.mp4`, out.final, "video/mp4");
     await storage().put(`${base}/preview.mp4`, out.preview, "video/mp4");
+    await storage().put(`${base}/public.mp4`, out.publicFilm, "video/mp4");
     await storage().put(`${base}/poster.jpg`, out.poster, "image/jpeg");
     await q(
       `update renders set status='ready', progress=100, final_key=$2, preview_key=$3, poster_key=$4, error=null, finished_at=now() where id=$1`,

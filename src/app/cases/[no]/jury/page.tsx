@@ -4,7 +4,7 @@ import { SiteFooter, SiteHeader } from "@/components/chrome";
 import { Icon } from "@/components/marks";
 import { ShareButton } from "@/components/CopyButton";
 import { AutoRefresh } from "@/components/AutoRefresh";
-import { getPublicCase, myVote, tally } from "@/lib/cases";
+import { getPublicCase, myVote, nextCaseFor, tally, votesBy } from "@/lib/cases";
 import { displayCaseNo } from "@/lib/ids";
 import { getVoterId } from "@/lib/session";
 import { config } from "@/lib/config";
@@ -17,9 +17,10 @@ export default async function JuryPage({ params }: { params: Promise<{ no: strin
   const { no } = await params;
   const pc = await getPublicCase(no);
   if (!pc) notFound();
-  const mine = await myVote(pc.id, await getVoterId());
+  const voter = await getVoterId();
+  const mine = await myVote(pc.id, voter);
   if (!mine) redirect(`/cases/${pc.public_no}`);
-  const t = await tally(pc.id);
+  const [t, next, judged] = await Promise.all([tally(pc.id), nextCaseFor(voter, pc.id), votesBy(voter)]);
   const name = pc.dog_name;
   return (
     <>
@@ -33,6 +34,25 @@ export default async function JuryPage({ params }: { params: Promise<{ no: strin
         </div>
         <JuryTally clemency={t.clemency} uphold={t.uphold} total={t.total} clemencyPct={t.clemencyPct} upholdPct={t.upholdPct} mine={mine} caseNo={pc.public_no} />
         {pc.is_example && <p className="hint">Example case: includes an illustrative starting tally.</p>}
+        <section className="next-case" aria-labelledby="next-h">
+          <div className="row between">
+            <p className="kicker" id="next-h" style={{ margin: 0 }}>{next ? "Next on the docket" : "Docket cleared"}</p>
+            <span className="judged-chip">{judged} {judged === 1 ? "case" : "cases"} judged</span>
+          </div>
+          {next ? (
+            <Link href={`/cases/${next.public_no}`} className="next-card">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/public/${next.public_no}/thumb`} alt="" />
+              <span className="next-body">
+                <small>{displayCaseNo(next.public_no)} · {next.dog_name.toUpperCase()}</small>
+                <b>{next.verdict.charge}</b>
+                <span className="next-cta">Judge {next.dog_name} <Icon name="arrow-right" size={18} /></span>
+              </span>
+            </Link>
+          ) : (
+            <p className="muted" style={{ margin: "8px 0 0" }}>You&apos;ve judged every dog on the docket. Put your own in the dock?</p>
+          )}
+        </section>
         <div style={{ marginTop: 16 }}>
           <ShareButton className="btn dark" url={`${config.appUrl}/cases/${pc.public_no}`} title={`Free ${name}?`} text={invitationLine(pc.verdict)} label={`Share ${name}’s case`} />
         </div>

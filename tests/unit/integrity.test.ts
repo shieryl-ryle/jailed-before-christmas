@@ -95,3 +95,42 @@ describe("stripe adapter (offline)", () => {
     expect(await p.verifyWebhook(payload, new Headers({ "stripe-signature": "t=1,v1=bad" }))).toBeNull();
   });
 });
+
+describe("verdicts & appeals", () => {
+  async function caseWithMedia(id: string) {
+    await q(`insert into cases (id, owner_token_hash, dog_name, clue, answers) values ($1,'h','Momo','sock thief',$2)`, [
+      id, JSON.stringify({ motive: "A", method: "A", accomplice: "B", reaction: "C", bargain: "C" }),
+    ]);
+    await q(`insert into media (id, case_id, kind, status, normalized_key) values ($1,$2,'portrait','ready','k1'),($3,$2,'clip','ready','k2')`, [`${id}p`, id, `${id}c`]);
+    await q(`update cases set portrait_media_id=$2, clip_media_id=$3 where id=$1`, [id, `${id}p`, `${id}c`]);
+  }
+  it("revealing the same answers twice reuses the verdict and render (no duplicate film)", async () => {
+    const { ensureVerdict } = await import("@/lib/cases");
+    await caseWithMedia("ev1");
+    const a = await ensureVerdict("ev1");
+    const b = await ensureVerdict("ev1");
+    expect(b.verdict.id).toBe(a.verdict.id);
+    expect(b.render.id).toBe(a.render.id);
+  });
+  it("a paid appeal issues exactly one new verdict + render, even with duplicate notifications", async () => {
+    const { ensureVerdict, getCase } = await import("@/lib/cases");
+    await caseWithMedia("ap1");
+    const first = await ensureVerdict("ap1");
+    await q(`insert into orders (id, kind, case_id, amount_cents, provider, status) values ('oa1','appeal','ap1',149,'simulator','pending')`);
+    const ev = { paymentId: "pi_a1", amountCents: 149, currency: "usd" };
+    const r = await Promise.all([fulfillOrder("oa1", ev), fulfillOrder("oa1", ev), fulfillOrder("oa1", ev)]);
+    expect(r.filter((x) => x === "fulfilled").length).toBe(3);
+    const versions = await q<{ n: number }>(`select count(*)::int as n from verdicts where case_id='ap1'`);
+    expect(versions[0].n).toBe(2);
+    const c = (await getCase("ap1"))!;
+    expect(c.current_verdict_id).not.toBe(first.verdict.id);
+    const v = await q<{ premise_id: string; appeal: number }>(`select premise_id, (result->>'appeal')::int as appeal from verdicts where id=$1`, [c.current_verdict_id]);
+    expect(v[0].premise_id).not.toBe(first.verdict.premise_id);
+    expect(v[0].appeal).toBe(1);
+    const o = (await getOrder("oa1"))!;
+    expect(o.render_id).toBeTruthy();
+    // The appeal film counts as purchased for downloads.
+    const { fulfilledFilmOrder } = await import("@/lib/orders");
+    expect((await fulfilledFilmOrder("ap1", o.render_id))?.id).toBe("oa1");
+  });
+});
