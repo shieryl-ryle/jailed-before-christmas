@@ -1,7 +1,11 @@
 import { one } from "@/lib/db";
-import { getPublicCase, type RenderRow } from "@/lib/cases";
+import { getPublicCase, tally, type RenderRow } from "@/lib/cases";
 import { serveStored } from "@/lib/http/serve";
 import { storage } from "@/lib/storage";
+import { courtName } from "@/lib/countries";
+import { displayCaseNo } from "@/lib/ids";
+import { FINAL_RULING_AT, finalOutcome, juryClosed } from "@/lib/final";
+import { renderFinalRulingPdf } from "@/lib/pdf";
 
 /** Public media for published cases only: portrait | thumb | poster | preview | captions.vtt */
 export async function GET(req: Request, ctx: { params: Promise<{ no: string; variant: string }> }) {
@@ -38,6 +42,26 @@ export async function GET(req: Request, ctx: { params: Promise<{ no: string; var
     );
     if (!m) return new Response("Not found", { status: 404 });
     return serveStored(req, m.thumb_key, "image/jpeg", { cache: "public" });
+  }
+  if (variant === "final-ruling.pdf") {
+    // Christmas Eve certificate, only once the jury has closed.
+    if (!juryClosed()) return new Response("Not yet: Santa rules on Christmas Eve.", { status: 404 });
+    const t = await tally(pc.id);
+    const pdf = await renderFinalRulingPdf({
+      dogName: pc.dog_name,
+      caseNo: displayCaseNo(pc.public_no),
+      court: courtName(pc.country),
+      charge: pc.verdict.charge,
+      sentence: pc.verdict.sentence,
+      outcome: finalOutcome(t),
+      clemency: t.clemency,
+      uphold: t.uphold,
+      ruledAt: FINAL_RULING_AT,
+    });
+    const file = `${pc.dog_name.replace(/[^w-]+/g, "_")}-final-ruling-${pc.public_no}.pdf`;
+    return new Response(new Uint8Array(pdf), {
+      headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${file}"`, "Cache-Control": "public, max-age=3600" },
+    });
   }
   if (variant === "captions.vtt") {
     const c = pc.verdict.captions;

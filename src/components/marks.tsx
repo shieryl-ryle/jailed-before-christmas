@@ -74,7 +74,7 @@ export function CourtSeal({ size = 120, className, style }: { size?: number; cla
 type IconName =
   | "arrow-right" | "arrow-left" | "arrow-up-right" | "check" | "pencil" | "lock" | "download" | "share"
   | "copy" | "doc" | "plus" | "play" | "pause" | "globe" | "chevron-down" | "film" | "wallet" | "card"
-  | "building" | "scales" | "volume" | "mute" | "replay" | "cc" | "expand" | "flag" | "x";
+  | "building" | "scales" | "volume" | "mute" | "replay" | "cc" | "expand" | "flag" | "x" | "clock";
 
 export function Icon({ name, size = 20, className }: { name: IconName; size?: number; className?: string }) {
   const common = {
@@ -107,6 +107,7 @@ export function Icon({ name, size = 20, className }: { name: IconName; size?: nu
     case "mute": return <svg {...common}><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5" /></svg>;
     case "replay": return <svg {...common}><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4" /></svg>;
     case "cc": return <svg {...common}><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><path d="M10.5 10.2a2.2 2.2 0 1 0 0 3.6M17 10.2a2.2 2.2 0 1 0 0 3.6" /></svg>;
+    case "clock": return <svg {...common}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>;
     case "expand": return <svg {...common}><path d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15" /></svg>;
     case "flag": return <svg {...common}><path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11" /></svg>;
     case "x": return <svg {...common}><path d="M6 6l12 12M18 6 6 18" /></svg>;

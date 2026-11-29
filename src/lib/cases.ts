@@ -1,4 +1,5 @@
 import { q, one, tx, type Db } from "./db";
+import { juryClosed } from "./final";
 import { newId, newToken, sha256 } from "./ids";
 import { generateVerdict, type VerdictInputs, type VerdictResult } from "./catalog/generate";
 import { isComplete, type Answers, type Choice, type QuestionKey } from "./questions";
@@ -291,6 +292,8 @@ export async function tally(caseId: string): Promise<Tally> {
 }
 
 export async function castVote(caseId: string, voterId: string, choice: "clemency" | "uphold") {
+  // The jury closes for good at the Christmas Eve final ruling.
+  if (juryClosed()) return myVote(caseId, voterId);
   // Primary key (case_id, voter_id) makes repeat taps, refreshes and races collapse to one vote.
   await q(`insert into votes (case_id, voter_id, choice) values ($1,$2,$3) on conflict (case_id, voter_id) do nothing`, [
     caseId, voterId, choice,
@@ -374,4 +377,47 @@ export async function appealVerdict(caseId: string, query: Db["query"]) {
     [renderId, caseId, id, c.portrait_media_id, c.clip_media_id],
   );
   return { verdictId: id, renderId, appealNo };
+}
+
+/* --------------------------- leaderboards -------------------------- */
+
+export interface BoardRow {
+  public_no: string;
+  dog_name: string;
+  country: string;
+  charge: string;
+  clemency: number;
+  total: number;
+}
+
+/** Real (non-example) public cases with their live vote counts. */
+export async function leaderboards() {
+  const rows = await q<BoardRow>(
+    `select c.public_no, c.dog_name, c.country, v.result->>'charge' as charge,
+            count(vt.voter_id) filter (where vt.choice='clemency')::int as clemency,
+            count(vt.voter_id)::int as total
+     from cases c
+     join verdicts v on v.id = c.current_verdict_id
+     left join votes vt on vt.case_id = c.id
+     where ${PUBLIC_WHERE} and not c.is_example
+     group by c.id, c.public_no, c.dog_name, c.country, v.result`,
+  );
+  const voted = rows.filter((r) => r.total > 0);
+  const mostWanted = [...voted].sort((a, b) => b.total - a.total || a.public_no.localeCompare(b.public_no)).slice(0, 5);
+  const mostPardoned = voted
+    .filter((r) => r.total >= 3)
+    .sort((a, b) => b.clemency / b.total - a.clemency / a.total || b.total - a.total)
+    .slice(0, 5);
+  const byCountry = new Map<string, { country: string; uphold: number; total: number }>();
+  for (const r of voted) {
+    const c = byCountry.get(r.country) ?? { country: r.country, uphold: 0, total: 0 };
+    c.uphold += r.total - r.clemency;
+    c.total += r.total;
+    byCountry.set(r.country, c);
+  }
+  const toughest = [...byCountry.values()]
+    .filter((c) => c.total >= 5)
+    .sort((a, b) => b.uphold / b.total - a.uphold / a.total || b.total - a.total)
+    .slice(0, 5);
+  return { mostWanted, mostPardoned, toughest };
 }

@@ -114,3 +114,96 @@ export async function renderPetitionPdf(doc: PetitionDoc, opts: { status: "DRAFT
   page.drawText(foot, { x: left, y: m + 14, size: 6.2, font: mono, color: C.muted });
   return Buffer.from(await pdf.save());
 }
+
+export interface FinalRulingDoc {
+  dogName: string;
+  caseNo: string;
+  court: string;
+  charge: string;
+  sentence: string;
+  outcome: "pardoned" | "upheld";
+  clemency: number;
+  uphold: number;
+  ruledAt: Date;
+}
+
+/** Christmas Eve certificate: Santa's last word on a public case, from the final jury tally. */
+export async function renderFinalRulingPdf(doc: FinalRulingDoc) {
+  const pdf = await PDFDocument.create();
+  pdf.registerFontkit(fontkit);
+  const f = (n: string) => fs.readFile(path.join(config.fontsDir, n));
+  const serif = await pdf.embedFont(await f("InstrumentSerif-Regular.ttf"), { subset: true });
+  const serifIt = await pdf.embedFont(await f("InstrumentSerif-Italic.ttf"), { subset: true });
+  const mono = await pdf.embedFont(await f("SpaceMono-Regular.ttf"), { subset: true });
+  const sig = await pdf.embedFont(await f("Fondamento-Italic.ttf"), { subset: true });
+  const seal = await pdf.embedPng(await fs.readFile(path.join(process.cwd(), "assets", "render", "seal.png")));
+  const pardoned = doc.outcome === "pardoned";
+
+  pdf.setTitle(`Final ruling: ${doc.dogName} ${pardoned ? "pardoned" : "sentence upheld"} — ${doc.caseNo}`);
+  pdf.setAuthor("Santa Claus, North Pole Pet Court");
+  pdf.setCreator("Jailed before Christmas");
+
+  const W = 595;
+  const H = 420;
+  const page = pdf.addPage([W, H]);
+  page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: C.cream });
+  const m = 24;
+  page.drawRectangle({ x: m + 4, y: m - 4, width: W - 2 * m, height: H - 2 * m, color: rgb(0.86, 0.84, 0.76) });
+  page.drawRectangle({ x: m, y: m, width: W - 2 * m, height: H - 2 * m, color: C.paper, borderColor: C.rule, borderWidth: 1 });
+  page.drawRectangle({ x: m + 7, y: m + 7, width: W - 2 * m - 14, height: H - 2 * m - 14, borderColor: C.green, borderWidth: 0.6 });
+
+  const left = m + 34;
+  const inner = W - 2 * (m + 34);
+  let y = H - m - 40;
+  courthouse(page, left, y - 2, 1.1);
+  page.drawText("NORTH POLE PET COURT · FINAL RULING", { x: left + 22, y, size: 7.5, font: mono, color: C.green });
+  const no = `CASE ${doc.caseNo.replace("-", "–")}`;
+  page.drawText(no, { x: W - m - 34 - mono.widthOfTextAtSize(no, 7.5), y, size: 7.5, font: mono, color: C.muted });
+
+  y -= 50;
+  const a = "The case of ";
+  page.drawText(a, { x: left, y, size: 26, font: serif, color: C.green });
+  const nameSize = serif.widthOfTextAtSize(a, 26) + serifIt.widthOfTextAtSize(doc.dogName, 26) > inner ? 20 : 26;
+  page.drawText(doc.dogName, { x: left + serif.widthOfTextAtSize(a, 26), y, size: nameSize, font: serifIt, color: C.green });
+  y -= 30;
+  page.drawText("On Christmas Eve the jury has spoken. Santa's final ruling:", { x: left, y, size: 19, font: serif, color: C.green });
+
+  // big stamp
+  y -= 64;
+  const word = pardoned ? "PARDONED" : "SENTENCE UPHELD";
+  const ink = pardoned ? C.green : C.red;
+  const ws = pardoned ? 46 : 32;
+  const sw = mono.widthOfTextAtSize(word, ws) + 30;
+  page.drawRectangle({ x: left, y: y - 12, width: sw, height: 62, borderColor: ink, borderWidth: 3, rotate: degrees(-3) });
+  page.drawText(word, { x: left + 15, y: y + (pardoned ? 2 : 9), size: ws, font: mono, color: ink, rotate: degrees(-3) });
+
+  y -= 40;
+  const charge = `Charged with ${doc.charge.charAt(0).toLowerCase() + doc.charge.slice(1)}.`;
+  for (const line of wrap(charge, serif, 14, inner - 110).slice(0, 2)) {
+    page.drawText(line, { x: left, y, size: 14, font: serif, color: C.green });
+    y -= 17;
+  }
+  const verdictLine = pardoned
+    ? "By order of the court, the sentence is lifted in time for Christmas."
+    : `The sentence stands: ${doc.sentence}`;
+  for (const line of wrap(verdictLine, serifIt, 14, inner - 110).slice(0, 2)) {
+    page.drawText(line, { x: left, y, size: 14, font: serifIt, color: C.green });
+    y -= 17;
+  }
+
+  const total = doc.clemency + doc.uphold;
+  const tallyLine = total
+    ? `FINAL JURY: ${doc.clemency} CLEMENCY · ${doc.uphold} UPHOLD · ${doc.court.toUpperCase()}`
+    : `NO JURY VOTES · ${doc.court.toUpperCase()}`;
+  page.drawText(tallyLine.slice(0, 90), { x: left, y: m + 58, size: 6.8, font: mono, color: C.muted });
+
+  page.drawText("Santa Claus", { x: W - m - 34 - 150, y: m + 60, size: 28, font: sig, color: C.green });
+  page.drawLine({ start: { x: W - m - 34 - 160, y: m + 52 }, end: { x: W - m - 34, y: m + 52 }, thickness: 0.6, color: C.rule });
+  page.drawText("CHIEF JUSTICE, NORTH POLE", { x: W - m - 34 - 160, y: m + 41, size: 6.4, font: mono, color: C.muted });
+  page.drawImage(seal, { x: W - m - 34 - 84, y: m + 86, width: 84, height: 84 });
+
+  page.drawText(`Ruled ${doc.ruledAt.toISOString().slice(0, 10)} · A fictional, just-for-fun court.`, {
+    x: left, y: m + 20, size: 6.2, font: mono, color: C.muted,
+  });
+  return Buffer.from(await pdf.save());
+}

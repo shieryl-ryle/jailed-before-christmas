@@ -5,7 +5,9 @@ import { SiteFooter, SiteHeader } from "@/components/chrome";
 import { Icon } from "@/components/marks";
 import { ShareButton } from "@/components/CopyButton";
 import { RulingBody } from "@/components/ruling";
-import { getPublicCase, myVote } from "@/lib/cases";
+import { getPublicCase, myVote, tally } from "@/lib/cases";
+import { juryClosed } from "@/lib/final";
+import { FinalRuling } from "@/components/FinalRuling";
 import { publishedPetitions } from "@/lib/petitions";
 import { courtName } from "@/lib/countries";
 import { displayCaseNo } from "@/lib/ids";
@@ -33,6 +35,8 @@ export default async function PublicCasePage({ params }: { params: Promise<{ no:
   if (!pc) notFound();
   const v = pc.verdict;
   const mine = await myVote(pc.id, await getVoterId());
+  const closed = juryClosed();
+  const t = closed ? await tally(pc.id) : null;
   const petitions = await publishedPetitions(pc.id);
   const url = `${config.appUrl}/cases/${pc.public_no}`;
   const chargeLower = v.charge.charAt(0).toLowerCase() + v.charge.slice(1);
@@ -64,6 +68,10 @@ export default async function PublicCasePage({ params }: { params: Promise<{ no:
 
           </div>
           <div className="case-right">
+        {t ? (
+          <FinalRuling no={pc.public_no} name={pc.dog_name} clemency={t.clemency} uphold={t.uphold} />
+        ) : (
+          <>
         <p className="kicker">Your free vote</p>
         <h2 className="display xs" style={{ textTransform: "none", fontSize: 34, marginBottom: 14 }}>
           What&apos;s your <span className="it">ruling?</span>
@@ -75,6 +83,9 @@ export default async function PublicCasePage({ params }: { params: Promise<{ no:
           </div>
         ) : (
           <VoteButtons clemencyAction={vote.bind(null, pc.public_no, "clemency")} upholdAction={vote.bind(null, pc.public_no, "uphold")} />
+        )}
+        <FinalRuling no={pc.public_no} name={pc.dog_name} clemency={0} uphold={0} />
+          </>
         )}
         <div className="split-links" style={{ marginTop: 30 }}>
           <ShareButton className="textlink" url={url} title={`Free ${pc.dog_name}?`} text={invitationLine(v)} label="Share case" />

@@ -1,4 +1,5 @@
 import { config } from "./config";
+import { petitionsOpen } from "./final";
 import { q, one, tx } from "./db";
 import { newId } from "./ids";
 import { paymentProvider, PRODUCTS, type PaymentMethodKind, type ProductKind, type VerifiedEvent } from "./payments";
@@ -92,7 +93,7 @@ export async function createPetitionCheckout(petitionId: string, caseNo: string)
     if (!p) throw new OrderError("Petition not found.");
     if (p.status === "published") return { alreadyPublished: true as const };
     const [c] = await query<CaseRow>(`select * from cases where id=$1`, [p.case_id]);
-    if (!c?.published_at || c.taken_down_at || !c.petitions_enabled)
+    if (!c?.published_at || c.taken_down_at || !petitionsOpen(c))
       throw new OrderError("This case isn't accepting petitions right now. You have not been charged.");
     const pr = PRODUCTS.petition;
     const id = `ord_${newId(10)}`;
@@ -171,7 +172,7 @@ export async function fulfillOrder(
     const [p] = await query<{ id: string; status: string; case_id: string }>(`select * from petitions where id=$1 for update`, [o.petition_id]);
     const [c] = await query<CaseRow>(`select * from cases where id=$1 for update`, [o.case_id]);
     if (!p || p.status === "published" || p.status === "removed") return refund("petition already filed or removed");
-    if (!c?.published_at || c.taken_down_at || !c.petitions_enabled) {
+    if (!c?.published_at || c.taken_down_at || !petitionsOpen(c)) {
       await query(`update petitions set status='refund_required', updated_at=now() where id=$1`, [p.id]);
       return refund("case unpublished or petitions closed before payment completed");
     }

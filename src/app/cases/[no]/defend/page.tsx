@@ -7,6 +7,7 @@ import { displayCaseNo } from "@/lib/ids";
 import { getPetition, petitionTokenOk } from "@/lib/petitions";
 import { petitionToken } from "@/lib/session";
 import { DefenseForm } from "./DefenseForm";
+import { juryClosed, petitionsOpen } from "@/lib/final";
 
 export const metadata = { title: "Take the stand", robots: { index: false } };
 
@@ -32,7 +33,7 @@ export default async function DefendPage({ params, searchParams }: { params: Pro
             <span className="muted">{pc.verdict.charge}</span>
           </span>
         </div>
-        {pc.petitions_enabled ? (
+        {petitionsOpen(pc) ? (
           <DefenseForm
             no={pc.public_no}
             editId={edit?.id ?? null}
@@ -42,7 +43,7 @@ export default async function DefendPage({ params, searchParams }: { params: Pro
           />
         ) : (
           <>
-            <p className="lead">{pc.dog_name}&apos;s owner isn&apos;t accepting petitions right now. Your free vote still counts.</p>
+            <p className="lead">{juryClosed() ? <>Santa has made his final ruling on {pc.dog_name}&apos;s case. Petitions are closed.</> : <>{pc.dog_name}&apos;s owner isn&apos;t accepting petitions right now. Your free vote still counts.</>}</p>
             <div className="dock">
               <Link className="btn dark" href={`/cases/${pc.public_no}`}>Back to the case <Icon name="arrow-left" size={22} /></Link>
             </div>

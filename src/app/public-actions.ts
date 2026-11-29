@@ -7,6 +7,7 @@ import { ensureVoterId, petitionToken, setPetitionCookie } from "@/lib/session";
 import { validateDisplayName } from "@/lib/moderation";
 import { buildPetitionDoc, createPetitionDraft, getPetition, petitionTokenOk, updatePetitionDraft } from "@/lib/petitions";
 import { newId } from "@/lib/ids";
+import { juryClosed, petitionsOpen } from "@/lib/final";
 
 export async function vote(no: string, choice: "clemency" | "uphold") {
   const pc = await getPublicCase(no);
@@ -21,7 +22,7 @@ export type PetitionState = { error?: string } | undefined;
 export async function savePetition(no: string, editId: string | null, _prev: PetitionState, form: FormData): Promise<PetitionState> {
   const pc = await getPublicCase(no);
   if (!pc) redirect("/court");
-  if (!pc.petitions_enabled) return { error: "This case isn't accepting petitions." };
+  if (!petitionsOpen(pc)) return { error: juryClosed() ? "Santa has made his final ruling. Petitions are closed." : "This case isn't accepting petitions." };
   const name = validateDisplayName(form.get("displayName"));
   if (name.error) return { error: name.error };
   const argId = String(form.get("argument") ?? "");

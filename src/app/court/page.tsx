@@ -7,6 +7,7 @@ import { listPublicCases, publicCountries } from "@/lib/cases";
 import { FAMILIES } from "@/lib/catalog";
 import { displayCaseNo } from "@/lib/ids";
 import { ensureSeeded } from "@/lib/seed";
+import { Leaderboards } from "@/components/Leaderboards";
 
 export const metadata: Metadata = {
   title: "The pet court — public cases",
@@ -95,6 +96,7 @@ export default async function CourtPage({ searchParams }: { searchParams: Promis
               </>
             )}
           </section>
+          <Leaderboards />
         </div>
       </main>
       <SiteFooter />
