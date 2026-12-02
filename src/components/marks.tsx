@@ -13,14 +13,9 @@ export function GavelGlyph(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-export function LogoBadge({ size = 40, tone = "dark" }: { size?: number; tone?: "dark" | "lime" }) {
-  const bg = tone === "dark" ? "var(--green)" : "var(--lime)";
-  const fg = tone === "dark" ? "var(--cream)" : "var(--green)";
-  return (
-    <span className="logo-badge" style={{ width: size, height: size, background: bg, color: fg }} aria-hidden="true">
-      <GavelGlyph width={size * 0.6} height={size * 0.6} />
-    </span>
-  );
+/** Site logo: the North Pole Pet Court stamp, same mark used on verdicts, petitions and films. */
+export function LogoBadge({ size = 40 }: { size?: number }) {
+  return <CourtSeal size={size} className="logo-badge" />;
 }
 
 export function PawGlyph(props: SVGProps<SVGSVGElement>) {

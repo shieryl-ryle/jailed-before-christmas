@@ -19,7 +19,7 @@ export function SiteHeader({ action, court = false, dark = false }: { action?: A
       <header className={`site-header${dark ? " dark" : ""}`}>
         <div className="site-header-inner">
           <Link href="/" className="brand" aria-label={court ? "North Pole Pet Court — home" : "Jailed before Christmas — home"}>
-            <LogoBadge size={36} tone={dark ? "lime" : "dark"} />
+            <LogoBadge size={36} />
             {court ? (
               <span className="brand-court">
                 North Pole
